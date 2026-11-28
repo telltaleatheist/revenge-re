@@ -55,44 +55,6 @@ std::string env(const char *name)
     return v ? v : "";
 }
 
-std::string with_tag(const char *pattern)
-{
-    return std::string("CHR-Rebuild-{tag}-") + pattern;
-}
-
-// How this program was installed, from where it runs, and the release file an update installs from (the packages
-// tools/build_package.py makes). A build in its tree, or one with no release tag, is never updated.
-rekit::InstallKind install_kind(std::string *file)
-{
-    std::error_code ec;
-    const fs::path self = utf8_path(rekit::self_path());
-    const fs::path dir = self.parent_path();
-    if (!*setup::build_tag() || self.empty() || fs::is_regular_file(dir / "CMakeCache.txt", ec) ||
-        fs::is_regular_file(dir.parent_path() / "CMakeCache.txt", ec))
-        return rekit::InstallKind::kDevelopment;
-#if defined(__APPLE__)
-    if (self.generic_string().find(".app/Contents/MacOS/") != std::string::npos)
-        return *file = with_tag("mac.dmg"), rekit::InstallKind::kMacApp;
-    return rekit::InstallKind::kUnknown;
-#elif defined(_WIN32)
-    // Inno Setup's uninstaller beside the program: the Setup's install, for this user when it is in this user's own
-    // programs folder (%LOCALAPPDATA%\Programs, the Setup's choice "only for me"), else for every user.
-    if (fs::is_regular_file(dir / "unins000.exe", ec))
-    {
-        *file = with_tag("Setup.exe");
-        const std::string local = env("LOCALAPPDATA");
-        const fs::path mine = local.empty() ? fs::path() : utf8_path(local) / "Programs";
-        const std::string at = dir.lexically_normal().generic_string(), base = mine.lexically_normal().generic_string();
-        const bool own = !base.empty() && at.size() > base.size() && _strnicmp(at.c_str(), base.c_str(), base.size()) == 0;
-        return own ? rekit::InstallKind::kWindowsSetupUser : rekit::InstallKind::kWindowsSetupMachine;
-    }
-    return *file = with_tag("win64.zip"), rekit::InstallKind::kFolder;
-#else
-    if (!env("APPIMAGE").empty()) return *file = with_tag("x86_64.AppImage"), rekit::InstallKind::kAppImage;
-    return *file = with_tag("linux-x86_64.tar.gz"), rekit::InstallKind::kFolder;
-#endif
-}
-
 // The folder whose rebuild-files.sha256 records the program (tools/files_manifest.py, run by the packaging): beside
 // the program; in a Mac app its Resources (SDL's base path there), as a plain file at the top of Contents breaks the
 // signature; in an AppImage the AppDir.
@@ -162,7 +124,11 @@ rekit::sdl::MenuHooks hooks(SDL_Window *window)
     h.update.recipe.repo = "revenge-re";
     h.update.recipe.tag_prefix = "chr-v";
     h.update.recipe.tag = setup::build_tag();
-    h.install = install_kind(&h.update.recipe.file);
+    h.install = SetupHost_InstallKind(&h.update.recipe.file);
+    h.update.recipe.kind = h.install;  // the signed catalog's name for this kind wins over the built-in one
+    h.update.game_name = setup::kFolderName;
+    h.update.old_defaults = { "Revenge Rebuild" };  // every earlier Setup's {autopf}\Revenge Rebuild
+    h.update.stay = SetupHost_Stay();
     if (h.install == rekit::InstallKind::kDevelopment || h.install == rekit::InstallKind::kUnknown)
         h.update.recipe.repo.clear();  // nothing to update: no check
     h.update.catalogs.assign(std::begin(setup::kOriginalCatalogs), std::end(setup::kOriginalCatalogs));

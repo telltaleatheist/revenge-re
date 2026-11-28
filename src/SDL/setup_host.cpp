@@ -8,10 +8,14 @@
 #include "kit_menu.h"
 #include "kit_menu.h"
 
+#include <rekit/family_root.h>
+#include <rekit/game_folder.h>
+#include <rekit/game_location.h>
 #include <rekit/program_record.h>
 #include <rekit/sdl/pickers.h>
 #include <rekit/sdl/setup_screen.h>
 #include <rekit/sdl/setup_serve.h>
+#include <rekit/sdl/update.h>
 #include <rekit/sources.h>
 #include <rekit/status.h>
 
@@ -40,10 +44,22 @@
 #define CHR_VERSION "development"
 #endif
 
+namespace fs = std::filesystem;
 namespace setup = chr::setup;
 
 namespace
 {
+
+// A path from UTF-8 (fs::u8path is deprecated in C++20).
+fs::path utf8_path(const std::string &s)
+{
+    return fs::path(std::u8string(s.begin(), s.end()));
+}
+
+std::string with_tag(const char *pattern)
+{
+    return std::string("CHR-Rebuild-{tag}-") + pattern;
+}
 
 std::string program_dir()
 {
@@ -252,10 +268,10 @@ rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bo
     g.search = [user, pdir, in_use, served]
     {
         bool s = false;
-        if (in_use.empty()) return setup::find_install("", user, pdir, &s);
+        if (in_use.empty()) return setup::find_install("", user, pdir, &s, SetupHost_GameInstall(user));
     // Choosing again: another copy than the one in use, or the player's own. But for the launcher a ready one of the
     // player's own is the answer while the one in use can't be played: its look finds that in place, and it is used.
-        const std::string own = setup::default_install(user);
+        const std::string own = SetupHost_GameInstall(user);
         if (served && setup::check_install(in_use).state != rekit::Status::kReady &&
             setup::check_install(own).state == rekit::Status::kReady)
             return own;
@@ -293,7 +309,7 @@ std::string run_screen(bool setup_only, const std::string &found, bool searched,
     const rekit::sdl::Game g = kit_game(user, searched ? std::string() : found, false);
     rekit::sdl::SetupOptions o;
     o.hidden = unattended();
-    o.user_folder = user, o.default_out = setup::default_install(user), o.program_dir = program_dir();
+    o.user_folder = user, o.default_out = SetupHost_GameInstall(user), o.program_dir = program_dir();
     o.log = [](const std::string &line)
     { std::fprintf(stderr, "setup: %s\n", line.c_str()); };
     // Found by the search. A first start (no game folder given or chosen yet) leaves it to the kit's own first-start
@@ -329,7 +345,7 @@ std::string take_copy(const std::string &picked, const std::string &user, std::s
         return "";
     }
     say_files(setup::check_found(f));
-    const setup::Installed r = setup::install(f, setup::default_install(user));
+    const setup::Installed r = setup::install(f, SetupHost_GameInstall(user));
     if (!r.ok)
     {
         *why = r.error;
@@ -394,8 +410,52 @@ void open_served_log(const std::string &user)
     if (std::freopen(path.c_str(), "w", stderr)) std::setvbuf(stderr, nullptr, _IONBF, 0);
 }
 
+// The game's folder L (rekit::game_location), "" when none; for the setup's default_out (L/install).
+std::string game_folder()
+{
+    static bool said = false;
+    std::string file;
+    const rekit::InstallKind kind = SetupHost_InstallKind(&file);
+    const std::string self = rekit::self_path();
+    std::string program = kind == rekit::InstallKind::kAppImage ? env("APPIMAGE") : self;
+    if (kind != rekit::InstallKind::kMacApp && kind != rekit::InstallKind::kAppImage && !self.empty())
+        program = utf8_path(self).parent_path().string();
+    const bool all_users = kind == rekit::InstallKind::kWindowsSetupMachine;
+    const rekit::GameLocation l = rekit::game_location(program, setup::kFolderKey, setup::kFolderName, kind, all_users,
+        SetupHost_Stay());
+    if (!said) std::fprintf(stderr, "setup: the game's folder: %s (%s)\n", l.folder.empty() ? "none" : l.folder.c_str(), l.why.c_str());
+    said = true;
+    return l.folder;
+}
+
+// The game's folder made ours once the original's files are set up in its install/: its mark, and the family root
+// recorded when this folder already sits in one (rekit::may_record_run).
+void settle_game_folder(const std::string &install)
+{
+    const std::string folder = game_folder();
+    std::error_code ec;
+    if (folder.empty() || install.empty() || !fs::exists(utf8_path(install), ec) ||
+        !fs::equivalent(utf8_path(install), utf8_path(folder) / "install", ec))
+        return;
+    const fs::path mark = utf8_path(folder) / rekit::kGameFolderMark;
+    std::string error;
+    if (!fs::exists(mark, ec))
+    {  // the kit's words (rekit/game_folder.h), so the launcher and every game read it alike
+        std::ofstream out(mark, std::ios::binary);
+        out << "# A game's folder, made by a rebuild's launcher or the game's setup: its program and its game files.\ngame="
+            << setup::kFolderKey << "\n";
+        if (!out.flush()) std::fprintf(stderr, "setup: couldn't mark %s as the game's folder\n", folder.c_str());
+    }
+    std::string file;
+    const bool all_users = SetupHost_InstallKind(&file) == rekit::InstallKind::kWindowsSetupMachine;
+    if (rekit::may_record_run(folder, all_users) &&
+        !rekit::write_family_root({ utf8_path(folder).parent_path().string(), all_users ? "all" : "user", setup::kId, "" }, &error))
+        std::fprintf(stderr, "setup: couldn't record the family folder: %s\n", error.c_str());
+}
+
 void keep_folder(const std::string &user, const std::string &dir)
 {
+    settle_game_folder(dir);
     if (dir.empty() || setup::remembered_folder(user) == dir) return;
     if (!setup::remember_folder(user, dir))
         std::fprintf(stderr, "setup: couldn't save the game folder in %s\n", setup::kSetupFile);
@@ -432,11 +492,11 @@ int serve(const std::vector<std::string> &args)
         if (args[0] == "--search" || args[0] == "--copies")
         {
             bool searched = false;
-            in_use = setup::find_install(first, user, program_dir(), &searched);
+            in_use = setup::find_install(first, user, program_dir(), &searched, SetupHost_GameInstall(user));
             if (searched) in_use.clear();
         }
         rekit::sdl::SetupOptions o;
-        o.hidden = true, o.user_folder = user, o.default_out = setup::default_install(user), o.program_dir = program_dir();
+        o.hidden = true, o.user_folder = user, o.default_out = SetupHost_GameInstall(user), o.program_dir = program_dir();
         o.in_use = args[0] == "--copies" ? in_use : std::string();
         o.log = [](const std::string &line)
         { std::fprintf(stderr, "setup: %s\n", line.c_str()); };
@@ -461,7 +521,7 @@ int resolve_game(bool setup_only, std::string *folder)
     if (const std::string why = hook_without_folder(); !why.empty()) return say_error(setup_only, why), rekit::kSetupFailed;
     const std::string user = setup::user_folder();
     bool searched = false;
-    const std::string found = setup::find_install(remembered(user), user, program_dir(), &searched);
+    const std::string found = setup::find_install(remembered(user), user, program_dir(), &searched, SetupHost_GameInstall(user));
     std::string game;
     if (!setup_only && !found.empty() && !searched) game = found;
     if (const std::string scripted = env("REVENGE_SETUP_PICK"); game.empty() && !scripted.empty())
@@ -542,6 +602,64 @@ rekit::sdl::Theme SetupHost_Theme()
     return theme();
 }
 
+rekit::InstallKind SetupHost_InstallKind(std::string *file)
+{
+    std::error_code ec;
+    const fs::path self = utf8_path(rekit::self_path());
+    const fs::path dir = self.parent_path();
+    if (!*setup::build_tag() || self.empty() || fs::is_regular_file(dir / "CMakeCache.txt", ec) ||
+        fs::is_regular_file(dir.parent_path() / "CMakeCache.txt", ec))
+        return rekit::InstallKind::kDevelopment;
+#if defined(__APPLE__)
+    if (self.generic_string().find(".app/Contents/MacOS/") != std::string::npos)
+        return *file = with_tag("mac.dmg"), rekit::InstallKind::kMacApp;
+    return rekit::InstallKind::kUnknown;
+#elif defined(_WIN32)
+    // Inno Setup's uninstaller beside the program: the Setup's install, for this user when it is in this user's own
+    // programs folder (%LOCALAPPDATA%\Programs, the Setup's choice "only for me"), else for every user.
+    if (fs::is_regular_file(dir / "unins000.exe", ec))
+    {
+        *file = with_tag("Setup.exe");
+        const std::string local = env("LOCALAPPDATA");
+        const fs::path mine = local.empty() ? fs::path() : utf8_path(local) / "Programs";
+        const std::string at = dir.lexically_normal().generic_string(), base = mine.lexically_normal().generic_string();
+        const bool own = !base.empty() && at.size() > base.size() && _strnicmp(at.c_str(), base.c_str(), base.size()) == 0;
+        return own ? rekit::InstallKind::kWindowsSetupUser : rekit::InstallKind::kWindowsSetupMachine;
+    }
+    return *file = with_tag("win64.zip"), rekit::InstallKind::kFolder;
+#else
+    if (!env("APPIMAGE").empty()) return *file = with_tag("x86_64.AppImage"), rekit::InstallKind::kAppImage;
+    return *file = with_tag("linux-x86_64.tar.gz"), rekit::InstallKind::kFolder;
+#endif
+}
+
+std::vector<std::string> SetupHost_Stay()
+{
+    std::vector<std::string> stay = rekit::sdl::UpdateSource().stay;
+    stay.push_back("REVENGE.CFG");  // beside the program (host_config.cpp)
+    return stay;
+}
+
+std::string SetupHost_GameInstall(const std::string &user)
+{
+    const std::string folder = game_folder();
+    if (folder.empty()) return setup::default_install(user);
+    // An AppImage's folder in the family folder is the only one not judged by what it holds: one by that name holding
+    // other things, not marked as this game's, is never filled.
+    std::error_code ec;
+    std::string file;
+    const fs::path l = utf8_path(folder);
+    if (SetupHost_InstallKind(&file) == rekit::InstallKind::kAppImage && fs::exists(l, ec) && !fs::is_empty(l, ec) &&
+        !fs::exists(l / rekit::kGameFolderMark, ec))
+    {
+        static bool said = false;
+        if (!said) std::fprintf(stderr, "setup: %s holds other things and is not this game's: the player's folder is used\n", folder.c_str());
+        said = true;
+        return setup::default_install(user);
+    }
+    return (l / "install").string();
+}
+
 std::string SetupHost_LogFile()
 {
     return play_log;
@@ -556,6 +674,11 @@ try
     if (args.size() >= 2 && args[0] == "--setup" && served_ask(args[1])) return serve({ args.begin() + 1, args.end() });
     if (args.size() == 1 && args[0] == "--status") return print_status();
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "-h")) return usage(stdout, name), 0;
+    // A Mac app run from directly in /Applications or ~/Applications: moved into its game folder in the family folder
+    // and started again from there, once (the kit's DESIGN.md, Existing installs). Never for the launcher's asks above.
+    if (rekit::sdl::move_loose_mac_app_at_start(setup::kFolderKey, setup::kFolderName, [](const std::string &line)
+            { std::fprintf(stderr, "setup: %s\n", line.c_str()); }))
+        return 0;
     const bool setup_only = args.size() == 1 && args[0] == "--setup";
     if (!setup_only)
     {

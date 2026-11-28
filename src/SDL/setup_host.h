@@ -1,7 +1,9 @@
 #ifndef REVENGE_SDL_SETUP_HOST_H
 #define REVENGE_SDL_SETUP_HOST_H
 #include <rekit/sdl/setup_screen.h>
+#include <rekit/update.h>
 #include <string>
+#include <vector>
 
 /*
  * The program's side of the setup (src/Setup/Setup.h is the recipe): the
@@ -41,6 +43,15 @@ rekit::sdl::Theme SetupHost_Theme();
  * terminal on stderr (a package's, the launcher's) sends stderr there, the last start's kept as revenge.old.log; a
  * terminal start leaves stderr as it is. "" when none. */
 std::string SetupHost_LogFile();
+/* How this program was installed, from where it runs, and the release file an update installs from (the packages
+ * tools/build_package.py makes). A build in its tree, or one with no release tag, is never updated. */
+rekit::InstallKind SetupHost_InstallKind(std::string *file);
+/* What stays in the game's folder across a folder update: the kit's own list and REVENGE.CFG. */
+std::vector<std::string> SetupHost_Stay();
+/* The game's folder's install/ (rekit::game_location, the kit's DESIGN.md "Where a game lives"): where the setup puts
+ * the original's files. The player's folder's install/ when there is no game folder (a development build, a folder
+ * holding other files, one this user can't write); why is logged once. */
+std::string SetupHost_GameInstall(const std::string &user);
 
 
 #endif
