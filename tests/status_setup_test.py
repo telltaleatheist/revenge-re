@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "package"))
 import served_setup  # noqa: E402
@@ -82,6 +83,28 @@ def main():
         check(ans.refused() and ans.last.get("summary") == "not a setup this game answers" and "No copy of" not in ans.stderr,
               "--setup %s: answered, not a setup this game answers, exit 2 (%s; %s)" % (verb, ans, ans.last))
     check(not (verbs / "install").exists() and not (verbs / "setup.txt").exists(), "break: the verbs made nothing")
+    # A refused verb writes nothing anywhere, not even the game folder's write probe (made and removed at once, so seen
+    # in its folder's time): the stamped program in a Mac app in a folder of its own, where it would look for its game
+    # folder, and no player's folder given, in a home of the test's.
+    if a.stamped and sys.platform == "darwin":
+        place = work / "app-place"
+        macos = place / "Revenge Rebuild.app" / "Contents" / "MacOS"
+        macos.mkdir(parents=True)
+        shutil.copy2(a.stamped, str(macos / "Revenge"))
+        home = work / "app-home"
+        home.mkdir()
+        own = served_setup.asking_env(os.environ, work / "unused")
+        del own["REVENGE_SAVE_DIRECTORY"]
+        own.update(HOME=str(home), CFFIXED_USER_HOME=str(home))
+        for verb in (["--shared"], ["--bogus"], ["--add", "x"], ["--first-run", "story import"]):
+            time.sleep(0.05)
+            before = [(d, os.stat(str(d)).st_mtime_ns) for d in (place, home)]
+            ans = served_setup.ask(str(macos / "Revenge"), ["--setup"] + verb, own)
+            after = [(d, os.stat(str(d)).st_mtime_ns) for d in (place, home)]
+            check(ans.refused() and ans.last.get("summary") == "not a setup this game answers" and before == after and
+                  sorted(os.listdir(str(place))) == ["Revenge Rebuild.app"] and os.listdir(str(home)) == [] and
+                  not (work / "unused").exists(),
+                  "--setup %s from an app, no player's folder given: refused, nothing written anywhere (%s)" % (verb[0], ans))
     r = run(a.program, ["--setup", "--then-play"], served_setup.asking_env(os.environ, work / "change"))
     check(r.returncode == 1 and "not a setup this game answers" not in r.stdout and "No copy of" in r.stdout + r.stderr,
           "--setup --then-play: the setup, not a served answer (%d)" % r.returncode)

@@ -388,18 +388,21 @@ std::string hook_without_folder()
 }
 
 // What is wrong with a served ask's arguments, else "". The kit passes over arguments it doesn't know, and would
-// install into the default folder for a --folder without its folder. A verb not listed here (--shared, or one a later
-// launcher asks) is the kit's to answer: "not a setup this game answers", exit 2.
+// install into the default folder for a --folder without its folder. A verb not listed here is told what the kit would
+// say, "not a setup this game answers" (exit 2).
 std::string wrong_ask(const std::vector<std::string> &args)
 {
     const std::string &ask = args[0];
     const size_t n = args.size();
+    // A verb this game doesn't serve (--shared, --add and --first-run, whose hooks it doesn't set, or one a later
+    // launcher asks) gets the kit's answer here, before anything is looked for or written: not even the game folder's
+    // write probe (rekit::game_location).
     bool known = false;
-    for (const char *verb : { "--describe", "--search", "--copies", "--look", "--install", "--add", "--first-run" })
+    for (const char *verb : { "--describe", "--search", "--copies", "--look", "--install" })
         known = known || ask == verb;
-    if (!known) return "";
+    if (!known) return "not a setup this game answers";
     if (ask == "--describe" || ask == "--search" || ask == "--copies") return n == 1 ? "" : "--setup " + ask + " takes nothing after it.";
-    if (n < 2 || args[1].empty()) return "--setup " + ask + " needs " + (ask == "--first-run" ? "the step." : "the pick.");
+    if (n < 2 || args[1].empty()) return "--setup " + ask + " needs the pick.";
     if (ask != "--install") return n == 2 ? "" : "--setup " + ask + " takes one word after it and nothing more.";
     if (n == 2 || (n == 4 && args[2] == "--folder" && !args[3].empty())) return "";
     return "--setup --install takes the pick, then --folder and a folder or nothing.";
