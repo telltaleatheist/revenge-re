@@ -31,8 +31,7 @@ so far ([supported versions](docs/SUPPORTED_VERSIONS.md)).
 [Releases page](https://github.com/telltaleatheist/revenge-re/releases). What is
 known to differ from the original, and what no one has played yet, is in its
 notes. Your own copy of the game is needed (above): the first start sets up a
-copy it finds on your computer, or else downloads release 1.00, and lets you
-pick one yourself if neither works.
+copy it finds on your computer, or lets you pick one yourself.
 
 - Builds on Windows (MSVC), macOS 12 or later (one universal build for Intel
   and Apple silicon) and Linux (GCC).
