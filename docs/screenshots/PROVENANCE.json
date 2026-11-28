@@ -1,0 +1,76 @@
+{
+  "images": [
+    {
+      "file": "docs/screenshots/title.png",
+      "description": "Title screen, from a normal run (no harness) with a timed shot, 2026-11-28, at 572e51f.",
+      "sha256": "577f599a43ea35bf6b724799f729c0666c0e907d902a7ab1a0e02d79b46996fd",
+      "sourceSha256": "490e617d34940b223de73a214beed9556a902a9bd8c68d75aeff7230b64e1ef6",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the renderer readback (the program's smoke shot, SDL_RenderReadPixels of its 960x600 window: the 320x200 screen at 3x, nearest); no resizing, compositing or retouching. sourceSha256: the readback's BMP.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    },
+    {
+      "file": "docs/screenshots/dinner.png",
+      "description": "The Crescent Hawks at dinner (stage 5's story), from the stage_05 trace script, 2026-11-28, at 572e51f.",
+      "sha256": "157d421c4d174100cd3bd6874bfbb6b0ebf548dc6fc550a08e96922e4a5afde4",
+      "sourceSha256": "d793b294a3cdd7541e74fd452ecf55d0f3f1bcd018182d9795c4e214fcae24a9",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the harness snap's frame: the program's 320x200 indexed screen through its own palette, scaled 3x by nearest as its renderer does (the harness draws no window). Checked pixel-identical to the renderer readback on static screens (main menu, briefing) at the same commit; no resizing, compositing or retouching. sourceSha256: the snap's .indices followed by its .palette.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    },
+    {
+      "file": "docs/screenshots/route-choice.png",
+      "description": "Choosing a route (stage 8), from the stage_08 trace script, 2026-11-28, at 572e51f.",
+      "sha256": "c693edd02480c3a6b5817c10de57737eaadae22278e1411e0830454cab0b3e74",
+      "sourceSha256": "12e0cda2217a028f4d006fd75874d009f0aed3c9c1800c84ca932a71b633cb5b",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the harness snap's frame: the program's 320x200 indexed screen through its own palette, scaled 3x by nearest as its renderer does (the harness draws no window). Checked pixel-identical to the renderer readback on static screens (main menu, briefing) at the same commit; no resizing, compositing or retouching. sourceSha256: the snap's .indices followed by its .palette.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    },
+    {
+      "file": "docs/screenshots/battle.png",
+      "description": "A battle in the city: a Crusader firing on a guard at the prison gate (stage 10), from a key script of our own played under the harness from the stage 9 save, 2026-11-28, at 572e51f.",
+      "sha256": "81670ba09fb42b102eec6f24fb3760623cac1dc35c8dcac27d70610d8461ca2b",
+      "sourceSha256": "31dfd3eceb94516048a3cd626efa1a2d05cf13defd9f06fcc37e06dd8759ee14",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the harness snap's frame: the program's 320x200 indexed screen through its own palette, scaled 3x by nearest as its renderer does (the harness draws no window). Checked pixel-identical to the renderer readback on static screens (main menu, briefing) at the same commit; no resizing, compositing or retouching. sourceSha256: the snap's .indices followed by its .palette.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    },
+    {
+      "file": "docs/screenshots/strategic-map.png",
+      "description": "The strategic map (stage 8's story), from the stage_08 trace script, 2026-11-28, at 572e51f.",
+      "sha256": "7ce20f7f22ccbc364f3ac42fd595aac443f963e69bb0be9bf4860d74ef17bdc1",
+      "sourceSha256": "ffd4f11f91c645032c80dd4957400d4ab2f64ba9b913a25f77df58520865bbec",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the harness snap's frame: the program's 320x200 indexed screen through its own palette, scaled 3x by nearest as its renderer does (the harness draws no window). Checked pixel-identical to the renderer readback on static screens (main menu, briefing) at the same commit; no resizing, compositing or retouching. sourceSha256: the snap's .indices followed by its .palette.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    },
+    {
+      "file": "docs/screenshots/mech-shop.png",
+      "description": "The 'Mech shop (stage 9 won by way of the shop), from the stage_09 trace script, 2026-11-28, at 572e51f.",
+      "sha256": "45bd660958f8504fbb0ec6b42f49e336c51f167c779557a18c9242836bf45ba9",
+      "sourceSha256": "5a36cda11e03dc0efcd11cf067760e97216b875e5ba4a3bb1790cdb79788e2c9",
+      "pixels": [
+        960,
+        600
+      ],
+      "processing": "Lossless PNG (one palette entry per colour) of the harness snap's frame: the program's 320x200 indexed screen through its own palette, scaled 3x by nearest as its renderer does (the harness draws no window). Checked pixel-identical to the renderer readback on static screens (main menu, briefing) at the same commit; no resizing, compositing or retouching. sourceSha256: the snap's .indices followed by its .palette.",
+      "rights": "Contains original game artwork; excluded from project MIT licence. Documentation only."
+    }
+  ]
+}

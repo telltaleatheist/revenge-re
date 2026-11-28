@@ -9,7 +9,7 @@ primary guide; an explicit notice in a file takes precedence.
 | Project-authored documentation | MIT to the extent contributors hold the rights |
 | `src/Original` | Reconstructed from the proprietary executable; excluded from the MIT grant |
 | `evidence` | Annotations, assembly, metadata and research evidence; excluded from the MIT grant |
-| `docs/images` | Title-derived artwork and current-build screenshots used for project identification and documentation; original-rights material excluded from the MIT grant |
+| `docs/screenshots` | Screenshots of the rebuilt program used for documentation (`PROVENANCE.json` lists each); original-rights artwork excluded from the MIT grant |
 | Recovered game text, data tables and names | Original-rights material; excluded from the MIT grant |
 | SDL | zlib license; see `THIRD_PARTY_NOTICES.md` |
 | `assets/original-game` | Ignored user-supplied material; never part of this repository |

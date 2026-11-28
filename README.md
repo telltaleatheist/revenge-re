@@ -8,8 +8,20 @@ a readable C reconstruction of the original program, whose research and code it
 continues. It is a fan project: unofficial, free, and not affiliated with or
 endorsed by any holder of rights in the game.
 
+| Title screen | The Crescent Hawks at dinner |
+| --- | --- |
+| ![Title screen](docs/screenshots/title.png) | ![The Crescent Hawks at dinner](docs/screenshots/dinner.png) |
+| **Choosing a route** | **A battle in the city** |
+| ![Choosing a route](docs/screenshots/route-choice.png) | ![A battle in the city](docs/screenshots/battle.png) |
+| **The strategic map** | **The 'Mech shop** |
+| ![The strategic map](docs/screenshots/strategic-map.png) | ![The 'Mech shop](docs/screenshots/mech-shop.png) |
+
+*The rebuild running with the player's own copy of the game, pictured from the program's own screen. The art shown is
+the original game's and belongs to its rights holders; none of its files are in this project.*
+
 **You need your own copy of the game.** None of the game's files, text, art or
-sound are in this repository. The program reads what it needs from your DOS
+sound are in this repository, apart from the six screenshots above
+([`docs/screenshots`](docs/screenshots/PROVENANCE.json)). The program reads what it needs from your DOS
 copy when it starts, and never changes it. Only the US DOS release 1.00 is known
 so far ([supported versions](docs/SUPPORTED_VERSIONS.md)).
 
@@ -206,8 +218,10 @@ to begin with: `data/rules`, `data/ui`, `data/start` and `data/sound`, read
 at start (`src/Rules/Rules.h`
 has the files' shapes), and checked by the tests against
 the original's bytes by keyed hash, never holding them. The
-title artwork and screenshots of the upstream port (`docs/images`, which
-`NOTICE.md` and `LICENSES/README.md` still mention) are left out.
+title artwork and screenshots of the upstream port are still left out. The
+screenshots at the top of this page are this project's own, taken from the
+rebuilt program (`docs/screenshots`, each with its source and making in
+`PROVENANCE.json`; their terms are in `NOTICE.md`).
 
 | Area | Responsibility |
 | --- | --- |

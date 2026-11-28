@@ -9,9 +9,11 @@ project. It is not an official release and is not affiliated with or endorsed
 by the original developers, publishers, FASA, or current BattleTech rights
 holders.
 
-The limited title-derived artwork and current-build screenshots under
-`docs/images` identify and document this project. They remain original-rights
-material, are excluded from the MIT grant, and are not offered for reuse.
+The small, inventoried screenshots of the rebuilt program under
+`docs/screenshots` (each listed with its source in
+`docs/screenshots/PROVENANCE.json`) document the working software. They
+contain original-rights artwork, are excluded from the MIT grant, and are not
+asset packs or offered for reuse.
 
 Apart from those identified documentation images, the repository must not
 contain or redistribute:
