@@ -387,20 +387,17 @@ std::string hook_without_folder()
     return "";
 }
 
-// The served asks (rekit/sdl/setup_serve.h).
-bool served_ask(const std::string &arg)
-{
-    for (const char *ask : { "--describe", "--search", "--copies", "--look", "--install", "--add", "--first-run" })
-        if (arg == ask) return true;
-    return false;
-}
-
 // What is wrong with a served ask's arguments, else "". The kit passes over arguments it doesn't know, and would
-// install into the default folder for a --folder without its folder.
+// install into the default folder for a --folder without its folder. A verb not listed here (--shared, or one a later
+// launcher asks) is the kit's to answer: "not a setup this game answers", exit 2.
 std::string wrong_ask(const std::vector<std::string> &args)
 {
     const std::string &ask = args[0];
     const size_t n = args.size();
+    bool known = false;
+    for (const char *verb : { "--describe", "--search", "--copies", "--look", "--install", "--add", "--first-run" })
+        known = known || ask == verb;
+    if (!known) return "";
     if (ask == "--describe" || ask == "--search" || ask == "--copies") return n == 1 ? "" : "--setup " + ask + " takes nothing after it.";
     if (n < 2 || args[1].empty()) return "--setup " + ask + " needs " + (ask == "--first-run" ? "the step." : "the pick.");
     if (ask != "--install") return n == 2 ? "" : "--setup " + ask + " takes one word after it and nothing more.";
@@ -522,7 +519,7 @@ int print_status()
     rekit::Status st = setup::status(remembered(user), user, program_dir(), CHR_VERSION);
   // The files, for a copy that is ready and has nothing else to be said of it.
     if (st.state == rekit::Status::kReady && st.note.empty()) st.note = setup::files_status_note(setup::check_folder(st.where));
-    st.setup = rekit::kServedSetup;
+    st.setup = rekit::sdl::served_setup(kit_game(user, "", true));  // kServedShared when it answers --shared
     st.play = rekit::kPlayOptions;
     std::printf("%s\n", rekit::status_json(st).c_str());
     std::fflush(stdout);
@@ -725,7 +722,10 @@ try
     const std::vector<std::string> args(argv + (argc > 0 ? 1 : 0), argv + argc);
     const std::string name = program_name(argc > 0 ? argv[0] : nullptr);
   // The launcher's asks about the setup, answered on stdout alone, before anything else of a start.
-    if (args.size() >= 2 && args[0] == "--setup" && served_ask(args[1])) return serve({ args.begin() + 1, args.end() });
+    // Every `--setup --<verb>` but the screen's (--then-play, a start option) is answered here, an unknown one too, and
+    // never falls through to a start (rekit::sdl::serves_setup).
+    if (args.size() >= 2 && args[0] == "--setup" && rekit::sdl::serves_setup({ args.begin() + 1, args.end() }))
+        return serve({ args.begin() + 1, args.end() });
     if (args.size() == 1 && args[0] == "--status") return print_status();
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "-h")) return usage(stdout, name), 0;
     // A Mac app run from directly in /Applications or ~/Applications: moved into its game folder in the family folder

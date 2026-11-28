@@ -73,6 +73,18 @@ def main():
     for bad in (["--window"], ["--window", "100x100"], ["--window", "800by600"], ["--write-dir"], ["--frob"], ["--setup", "x"]):
         r = run(a.program, bad, env)
         check(r.returncode == 2 and "Usage:" in r.stderr, "break: %s: the usage, exit 2 (%d)" % (" ".join(bad), r.returncode))
+    # Every --setup --<verb> but the screen's is answered, never started (the kit's serves_setup): --shared (chr lists
+    # no source files) and one no launcher has asked yet both get one done line, "not a setup this game answers",
+    # exit 2, nothing made; --then-play (CHANGE) still goes to the setup, which says why with no player at the run.
+    verbs = work / "verbs"
+    for verb in ("--shared", "--bogus"):
+        ans = served_setup.ask(a.program, ["--setup", verb], served_setup.asking_env(os.environ, verbs))
+        check(ans.refused() and ans.last.get("summary") == "not a setup this game answers" and "No copy of" not in ans.stderr,
+              "--setup %s: answered, not a setup this game answers, exit 2 (%s; %s)" % (verb, ans, ans.last))
+    check(not (verbs / "install").exists() and not (verbs / "setup.txt").exists(), "break: the verbs made nothing")
+    r = run(a.program, ["--setup", "--then-play"], served_setup.asking_env(os.environ, work / "change"))
+    check(r.returncode == 1 and "not a setup this game answers" not in r.stdout and "No copy of" in r.stdout + r.stderr,
+          "--setup --then-play: the setup, not a served answer (%d)" % r.returncode)
     r = run(a.program, ["--help"], env)
     check(r.returncode == 0 and "Usage:" in r.stdout and "--ready-file" in r.stdout, "--help: the usage with the start options")
 
