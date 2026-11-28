@@ -229,7 +229,7 @@ SOUNDFONT_LICENCES = ("FluidR3_GM-COPYING.txt", "FluidR3_GM-README.txt")
 
 def stage_data(root, build, resources, notices):
     """Our data/ into `resources`, with the build's soundfont in data/music (refused unless it hashes as
-    data/music/soundfont_subset.sha256 pins) and the setup screen's badge (the package icon) in data/setup."""
+    data/music/soundfont_subset.sha256 pins). The setup screens' badge is data/setup/badge.png (tools/package/ICONS.md)."""
     for folder in DATA_FOLDERS:
         if not list((root / folder).glob("*.json")):
             raise RuntimeError(f"Missing game data: {folder}/*.json")
@@ -244,8 +244,6 @@ def stage_data(root, build, resources, notices):
     shutil.copy2(bank, resources / "data/music" / SOUNDFONT)
     for name in SOUNDFONT_LICENCES:
         shutil.copy2(root / "data/music" / name, notices / name)
-    (resources / "data/setup").mkdir()
-    shutil.copy2(root / "tools/package/revenge.png", resources / "data/setup/badge.png")
 
 
 # What every package holds the licence or notice of, in its licenses/ folder.

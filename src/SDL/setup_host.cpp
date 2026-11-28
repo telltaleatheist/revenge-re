@@ -216,8 +216,9 @@ std::string describe(const rekit::Found &f)
     return std::string(f.on_disk ? "An installed copy of " : "A download of ") + setup::kTitle + which + ".";
 }
 
-// Revenge's look on the kit's screen: the rebuild's own badge (tools/package/ICONS.md; a package carries it in
-// data/setup) and colours. Nothing in it is the original game's.
+// Revenge on the kit's screens: its title and the rebuild's own badge (data/setup/badge.png;
+// tools/package/ICONS.md). The look is the kit's, the same in every game (re-setup-kit one_look). Nothing in it is the
+// original game's.
 rekit::sdl::Theme theme()
 {
     rekit::sdl::Theme t;
@@ -229,10 +230,6 @@ rekit::sdl::Theme theme()
         const std::filesystem::path badge = std::filesystem::path(data) / "setup" / "badge.png";
         if (std::filesystem::is_regular_file(badge, ec)) t.badge = badge.string();
     }
-    t.bg = { 10, 11, 14, 255 }, t.band_colour = { 26, 28, 34, 255 }, t.rule = { 214, 168, 74, 255 };
-    t.text = { 233, 236, 238, 255 }, t.dim = { 150, 156, 164, 255 }, t.accent = { 214, 168, 74, 255 };
-    t.plate_colour = { 54, 58, 66, 255 }, t.plate_off = { 34, 36, 42, 255 };
-    t.good = { 214, 168, 74, 255 }, t.bad = { 240, 150, 130, 255 };
     return t;
 }
 

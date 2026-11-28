@@ -20,4 +20,15 @@ Inception's sequel).
 
 Where each will be used, when the packages are made: `revenge.icns` for the
 Mac app, `revenge.ico` for the Windows program and its installer, `revenge.png`
-for the Linux desktop entry and the setup screen's badge.
+for the Linux desktop entry.
+
+## The setup screens' badge
+
+`data/setup/badge.png` (320x320, with alpha) is the round medallion the
+BattleTech launcher shows for this game: mw3-re's
+`assets/launcher/badge_revenge.png`, the same file. It is the picture above
+(seed 72), cut out for the launcher (the black surround made transparent, the
+picture cropped square at 320x320), so it is also this project's own art with
+nothing from the game. The setup screen and the in-game menu show it beside
+the title (`theme()` in `src/SDL/setup_host.cpp`); a package carries it in
+`data/setup`.

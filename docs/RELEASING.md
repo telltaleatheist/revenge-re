@@ -21,7 +21,7 @@ hand on each platform, as below, and a person publishes them.
 - `data/music/FluidR3_GM-subset.sf2`, the music soundfont the build cuts from
   FluidR3 GM, refused unless it hashes as `data/music/soundfont_subset.sha256`
   pins;
-- `data/setup/badge.png`, the setup screen's badge (`tools/package/revenge.png`);
+- `data/setup/badge.png`, the setup screens' badge (`tools/package/ICONS.md`);
 - `setup-kit-settings.json` (`config/`): re-setup-kit's settings for this game,
   its report page and the launcher's two catalog addresses among them, where
   the kit reads it (`MenuHooks::program_dir`: beside the program, a Mac app's
