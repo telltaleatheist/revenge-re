@@ -254,14 +254,15 @@ rekit::sdl::Theme theme()
     return t;
 }
 
-// A copy installed in a plain folder is used where it is, never copied (the kit's DESIGN.md, A player's own copy is
-// read where it is): its folder, or "" for what is copied into the game's folder (an archive, a disc image). The game
-// never writes into it: everything it writes goes to the player's folder (game_paths.h).
+// A copy installed in a plain folder is used where it is, never copied (the kit's Game::in_place, its DESIGN.md, A
+// player's own copy is read where it is): its folder, or "" for what is copied into the game's folder (an archive, a
+// disc image). The game never writes into it: everything it writes goes to the player's folder (game_paths.h).
 std::string in_place(const rekit::Found &f)
 {
     if (f.kind != rekit::Found::kInstall || !f.on_disk || !f.steps.empty()) return "";
     std::error_code ec;
-    const fs::path from = (utf8_path(f.path) / f.root).lexically_normal();
+    fs::path from = f.root.empty() ? utf8_path(f.path) : (utf8_path(f.path) / f.root).lexically_normal();
+    if (from.filename().empty()) from = from.parent_path();  // a root ending '/'
     return (fs::is_directory(from, ec) ? from : from.parent_path()).string();
 }
 
@@ -296,17 +297,11 @@ rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bo
     g.asks_first = [](const rekit::Found &f)
     { return f.version.empty() || !setup::check_found(f).all_known(); };
     g.recognise = setup::recognise;
+    // One rule for the screen's words, the launcher's --look and the install: the kit uses such a copy as it is, and
+    // g.install below only ever copies.
+    g.in_place = in_place;
     g.install = [](const rekit::Found &f, const std::string &out, const std::string &, const rekit::sdl::ProgressFn &progress)
     {
-        if (const std::string own = in_place(f); !own.empty())
-        {
-            rekit::sdl::InstallResult o;
-            o.ok = true, o.install_dir = own;
-            o.summary = std::string(setup::kTitle) + " is set up: your copy in " + own + " is played where it is, and nothing is written into it.";
-            if (const std::string files = setup::files_note(setup::check_folder(own)); !files.empty()) o.summary += " " + files;
-            std::fprintf(stderr, "setup: your copy is read where it is: %s\n", own.c_str());
-            return o;
-        }
         const setup::Installed r = setup::install(f, out, [&](double at, const std::string &file)
             { return progress(rekit::sdl::Progress{ "Copying the game files", at, file }); });
         rekit::sdl::InstallResult o;
@@ -464,15 +459,9 @@ void settle_game_folder(const std::string &install)
     if (folder.empty() || install.empty() || !fs::exists(utf8_path(install), ec) ||
         !fs::equivalent(utf8_path(install), utf8_path(folder) / "install", ec))
         return;
-    const fs::path mark = utf8_path(folder) / rekit::kGameFolderMark;
-    std::string error;
-    if (!fs::exists(mark, ec))
-    {  // the kit's words (rekit/game_folder.h), so the launcher and every game read it alike
-        std::ofstream out(mark, std::ios::binary);
-        out << "# A game's folder, made by a rebuild's launcher or the game's setup: its program and its game files.\ngame="
-            << setup::kFolderKey << "\n";
-        if (!out.flush()) std::fprintf(stderr, "setup: couldn't mark %s as the game's folder\n", folder.c_str());
-    }
+    std::string error;  // the kit judges the folder itself and writes its words (rekit/game_folder.h)
+    if (!rekit::mark_game_folder(folder, setup::kFolderKey, SetupHost_Stay(), &error))
+        std::fprintf(stderr, "setup: %s is not marked as the game's folder: %s\n", folder.c_str(), error.c_str());
     std::string file;
     const bool all_users = SetupHost_InstallKind(&file) == rekit::InstallKind::kWindowsSetupMachine;
     if (rekit::may_record_run(folder, all_users) &&
