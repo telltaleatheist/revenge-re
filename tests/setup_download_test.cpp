@@ -206,9 +206,9 @@ void download(const fs::path &work, const char *game)
         // the files"), which the setup menu's CHECK MY FILES compares the game folder with.
         const std::string installed = setup::default_install(user.string());
         check(fs::is_regular_file(fs::path(installed) / "rebuild-files.sha256"), "the install recorded its files");
-        const rekit::FilesCheck files = rekit::check_files(installed, {}, nullptr);
-        check(files.ok() && files.checked > 0,
-            "every recorded file is there as it was (" + std::to_string(files.checked) + " checked)");
+        const rekit::FilesCheck record = rekit::check_files(installed, {}, nullptr);
+        check(record.ok() && record.checked > 0,
+            "every recorded file is there as it was (" + std::to_string(record.checked) + " checked)");
     }
     else
     {
