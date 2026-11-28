@@ -4,6 +4,22 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.0.3 - 2026-11-28
+
+- Windows: a start that played from the folder the setup chose exited at once
+  ("REVENGE.EXE: can't be opened"), in 1.0.0 to 1.0.2. `SDL_setenv_unsafe`
+  sets the Win32 environment, which the C library's `getenv` in
+  `host_config.cpp` never saw. The setup now hands the folder to
+  `SDLHost_SetAssetDirectory`, and the setup and host code read the
+  environment with `SDL_getenv` (`--write-dir` had the same gap).
+- The package's first-run and title smokes start as a player's start does:
+  no `REVENGE_ASSET_DIRECTORY`, another working folder, the game only through
+  the setup (`docs/RELEASING.md`).
+- re-setup-kit 8b639dd. A Linux folder update keeps the program's execute
+  bit (the archive's own mode bits) and checks it before the restart; 1.0.0
+  to 1.0.2 tar.gz copies need `chmod +x chr` once after updating. The SETUP
+  hint has no ×.
+
 ## 1.0.2 - 2026-11-28
 
 - re-setup-kit 8dc2e1b. One look in every game: the setup window and the
