@@ -296,7 +296,12 @@ std::string run_screen(bool setup_only, const std::string &found, bool searched,
     o.user_folder = user, o.default_out = setup::default_install(user), o.program_dir = program_dir();
     o.log = [](const std::string &line)
     { std::fprintf(stderr, "setup: %s\n", line.c_str()); };
-    if (searched) o.look_first = found;  // found by the search: offered, to copy in or pass over
+    // Found by the search. A first start (no game folder given or chosen yet) leaves it to the kit's own first-start
+    // search, which sets that copy up at once; after a chosen folder went missing, it is offered, to copy in or pass over.
+    if (searched)
+    {
+        if (!remembered(user).empty()) o.look_first = found;
+    }
     else if (!found.empty())
     {
         o.in_use = found, o.play_button = !setup_only;

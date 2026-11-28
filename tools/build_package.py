@@ -428,6 +428,51 @@ def check_first_run(executable, game):
         check_title_shot(executable, saves, scratch, elsewhere)
 
 
+def check_found_first_run(executable, game):
+    """A first start with a copy already on this computer and no click: the setup's own first-start search finds it and
+    sets it up at once ("start: a copy found at"), with no confirm, and the game reaches its first input wait. The copy
+    is in a stand-in home's Games/Revenge (HOME); on Windows, whose search has no home folder, beside a copy of the
+    program's folder. (chr-v1.0.0 to 1.0.3 searched first themselves and showed the find with INSTALL to press.)"""
+    with tempfile.TemporaryDirectory(prefix="chr-found-") as scratch:
+        scratch = Path(scratch)
+        saves, out, elsewhere = scratch / "saves", scratch / "harness", scratch / "elsewhere"
+        out.mkdir()
+        elsewhere.mkdir()
+        script = scratch / "first.keys"
+        script.write_text("@snap:first_wait\n", encoding="utf-8")
+        env = dict(quiet_env(saves), REVENGE_HARNESS_SCRIPT=str(script), REVENGE_HARNESS_OUT=str(out),
+                   REKIT_SETUP_FRAMES="200000")
+        program = Path(executable)
+        if sys.platform == "win32":
+            copy = scratch / "Revenge"
+            program = scratch / "package" / program.name
+            shutil.copytree(Path(executable).parent, program.parent)
+        else:
+            copy = scratch / "home" / "Games" / "Revenge"
+            env["HOME"] = str(scratch / "home")
+        shutil.copytree(game, copy)
+        try:
+            result = subprocess.run([str(program)], cwd=elsewhere, env=env, capture_output=True, text=True,
+                                    timeout=FIRST_RUN_SECONDS)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"Packaged first run with a copy found did not reach the first input wait in "
+                               f"{FIRST_RUN_SECONDS} s") from None
+        snaps = (out / "snaps.txt").read_text(encoding="utf-8").split() if (out / "snaps.txt").is_file() else []
+        log = result.stdout + result.stderr
+        prefix = "setup: start: a copy found at "
+        at = [line[len(prefix):].strip() for line in log.splitlines() if line.startswith(prefix)]
+        found_it = bool(at) and Path(at[0]).resolve() == copy.resolve()
+        chosen = (saves / "setup.txt").is_file() and (saves / "install").is_dir() and any((saves / "install").iterdir())
+        imported = (saves / "story" / "import.json").is_file()
+        confirm = "setup: screen confirm:" in log
+        if result.returncode != 0 or snaps != ["first_wait"] or not found_it or confirm or not chosen or not imported:
+            raise RuntimeError(f"Packaged first run with a copy found: exit {result.returncode}, found line "
+                               f"{at[0] if at else None}, confirm shown {confirm}, set up {chosen}, story imported {imported}, "
+                               f"snaps {snaps}:\n" + "\n".join(log.splitlines()[-15:]))
+    print("First run from the package with a copy on this computer: found and set up at once (no confirm), story "
+          "imported, the game reached its first input wait")
+
+
 def bmp_picture(path):
     """(width, height, colours seen) of a finished BMP SDL wrote, or None while it is incomplete."""
     data = Path(path).read_bytes()
@@ -503,6 +548,7 @@ def smoke(executable, game, architecture=None):
         check_served_setup(program, game)
         if game:
             check_first_run(program, game)
+            check_found_first_run(program, game)
         else:
             print("First run from the package: SKIPPED (no game given: --game or REVENGE_GAME)")
 

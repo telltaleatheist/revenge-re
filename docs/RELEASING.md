@@ -258,7 +258,8 @@ step stops the release.
        python -I tools\build_package.py --label chr-vX.Y.Z --game GAME --installer
 
    Each run must end with its smoke test passed, the first run and the served
-   setup included, none skipped. The dmg must also pass
+   setup included, and the first run with a copy
+   found on this computer (set up at once, no confirm), none skipped. The dmg must also pass
    `spctl -a -vv -t install` and `xcrun stapler validate`.
 4. Put the five packages in one empty folder, check each against its
    `.sha256`, then write the one list:

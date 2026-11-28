@@ -4,6 +4,14 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## Unreleased
+
+- A copy of the game found on this computer at the first start is set up at
+  once, as the notes always said, instead of being shown with INSTALL to
+  press. The game searched first itself and handed its find to the setup to
+  look at, which turned off the setup's own first-start search. That find is
+  still shown first when a folder the setup chose before has gone missing.
+
 ## 1.0.3 - 2026-11-28
 
 - Windows: a start that played from the folder the setup chose exited at once
