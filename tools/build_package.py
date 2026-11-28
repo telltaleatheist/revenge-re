@@ -474,8 +474,12 @@ def check_found_first_run(executable, game):
 
 
 def bmp_picture(path):
-    """(width, height, colours seen) of a finished BMP SDL wrote, or None while it is incomplete."""
-    data = Path(path).read_bytes()
+    """(width, height, colours seen) of a finished BMP SDL wrote, or None while it is incomplete. On Windows the file
+    can't be read while SDL is still writing it (PermissionError): that is incomplete too."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return None
     if len(data) < 54 or data[:2] != b"BM" or len(data) < int.from_bytes(data[2:6], "little"):
         return None
     offset = int.from_bytes(data[10:14], "little")
