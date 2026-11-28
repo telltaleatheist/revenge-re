@@ -80,8 +80,17 @@ def remembered(user):
     return ""
 
 
+SKIP = object()  # what a check part yields when it can't run without the game
+
+
 def checks(program, env, scratch, game=None):
-    """(passed, what) for each check; passed None for one skipped without the game."""
+    """(passed, what) for each check: passed True or False, or None for one skipped without the game. Only an explicit
+    skip is None: a check's `a and b and m.get(...)` that ends on a missing field is a failure, never a skip."""
+    for passed, what in _checks(program, env, scratch, game):
+        yield (None if passed is SKIP else bool(passed)), what
+
+
+def _checks(program, env, scratch, game=None):
     scratch = Path(scratch)
 
     def user_env(name):
@@ -138,7 +147,7 @@ def checks(program, env, scratch, game=None):
     if not game:
         for part in ("look: the game, read in place", "install: read where it is and remembered", "install: --status ready there",
                      "copies: the copy, in use", "look: the copy again, in place"):
-            yield None, part
+            yield SKIP, part
         return
     copy = scratch / "copy"
     shutil.copytree(str(game), str(copy))
