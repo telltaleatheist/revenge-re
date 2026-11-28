@@ -4,6 +4,19 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.0.2 - 2026-11-28
+
+- re-setup-kit 8dc2e1b. One look in every game: the setup window and the
+  setup menu draw with the launcher's look, and the game's Theme gives only
+  its header and its badge (`theme()`, `src/SDL/setup_host.cpp`).
+- The badge is the launcher's medallion for this game,
+  `data/setup/badge.png` (`tools/package/ICONS.md`), drawn in its own shape.
+- The menu shows the pointer the game hid and lets a held mouse button go
+  while it is open; both are put back before the game resumes.
+- The note about the menu's keys keeps its words after a fullscreen switch.
+- `setup_download_test` builds and passes on Windows: a shadowed name
+  (C4456) and its catalog's `file:///E:/...` address.
+
 ## 1.0.1 - 2026-11-28
 
 - re-setup-kit d094522. Updating a Windows zip copy from the setup menu works
