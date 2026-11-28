@@ -80,8 +80,9 @@ def main():
         picked = dict(env, REVENGE_SETUP_PICK=game, REVENGE_SAVE_DIRECTORY=str(work / "picked"))
         r = run(a.program, ["--setup"], picked)
         install = work / "picked" / "install"
-        check(r.returncode == 0 and (install / "REVENGE.EXE").is_file() and
-              served_setup.same(served_setup.remembered(work / "picked"), install), "--setup: the test's pick copied in and remembered")
+        check(r.returncode == 0 and not install.exists() and
+              served_setup.same(served_setup.remembered(work / "picked"), game),
+              "--setup: the test's pick (a folder) read where it is and remembered, nothing copied")
         r = run(a.program, ["--status"], dict(env, REVENGE_SAVE_DIRECTORY=str(work / "picked")))
         st = json.loads(r.stdout) if r.returncode == 0 else {}
         check(st.get("files", {}).get("state") == "ready", "--status after --setup: ready")
