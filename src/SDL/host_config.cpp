@@ -5,6 +5,7 @@
 #include "revenge/debug.h"
 
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_stdinc.h>
 
 #include <ctype.h>
 #include <stdio.h>
@@ -94,6 +95,17 @@ static int ReadConfiguredAssetDirectory(
     return -1;
 }
 
+static char chosenDirectory[HOST_PATH_CAPACITY];
+static int chosenTooLong;
+
+void SDLHost_SetAssetDirectory(const char *folder)
+{
+    chosenDirectory[0] = '\0';
+    chosenTooLong = strlen(folder) >= sizeof(chosenDirectory);
+    if (!chosenTooLong)
+        strcpy(chosenDirectory, folder);
+}
+
 int SDLHost_ConfigureAssetDirectory(void)
 {
     const char *basePath;
@@ -103,11 +115,16 @@ int SDLHost_ConfigureAssetDirectory(void)
     char resolvedPath[HOST_PATH_CAPACITY];
     int configResult;
 
-    environmentPath = getenv("REVENGE_ASSET_DIRECTORY");
+    /* SDL_getenv, never the C library's getenv: on Windows, SDL_setenv_unsafe
+     * sets the process's environment, and the C library's own copy, taken at
+     * start-up, never sees it. */
+    environmentPath = chosenDirectory[0] != '\0'
+        ? chosenDirectory : SDL_getenv("REVENGE_ASSET_DIRECTORY");
     basePath = SDL_GetBasePath();
-    if (environmentPath != NULL && *environmentPath != '\0')
+    if (chosenTooLong ||
+        (environmentPath != NULL && *environmentPath != '\0'))
     {
-        if (strlen(environmentPath) >= sizeof(resolvedPath))
+        if (chosenTooLong || strlen(environmentPath) >= sizeof(resolvedPath))
         {
             fprintf(stderr, "Asset directory path is too long.\n");
             return 0;

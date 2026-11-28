@@ -195,12 +195,19 @@ unpacked tarball, the AppImage's `usr/bin` and its unpacked copy):
 - `--help` prints the usage;
 - the served setup answers as the launcher asks it (`served_setup.py`);
 - with a game folder (`--game DIR`, or `REVENGE_GAME`), the first start from
-  an empty player's folder imports the story and reaches the game's first
-  input wait. It runs the trace harness (`tools/trace/README.md`) with the
+  an empty player's folder, started as a player's start is: no game folder
+  in the environment (`REVENGE_ASSET_DIRECTORY` unset), from a working folder
+  that is neither the program's nor the game's, and the game reached only
+  through the setup (`REVENGE_SETUP_PICK` standing in for the player's pick).
+  It copies the game beside the saves, imports the story and reaches the
+  game's first input wait. (chr-v1.0.2 lost the setup's folder on Windows,
+  and a smoke that set `REVENGE_ASSET_DIRECTORY` itself could not see it.)
+  It runs the trace harness (`tools/trace/README.md`) with the
   one-line script `@snap:first_wait`: the harness takes that snap at the
   first wait, writes `done.txt` and ends the run, and the test checks those
   and `story/import.json`. The game folder is only read and is never packaged.
-- then a second start, the story imported, shows the title: the smoke input
+- then a second start, the game folder only from the setup's `setup.txt`
+  and the story imported, shows the title: the smoke input
   (`REVENGE_SMOKE_INPUT`, `docs/CAMPAIGN_SMOKE_TEST.md`) asks for `shot:NAME`
   once a second until a capture holds a picture (at least 320x200 and more
   than 16 colours), and the run is stopped, since the title waits for a key.

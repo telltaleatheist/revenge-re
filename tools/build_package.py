@@ -389,34 +389,43 @@ def check_served_setup(executable, game):
 
 
 def check_first_run(executable, game):
-    """The package's first start on `game` with an empty save folder: it imports the story (story/import.json) and
-    reaches the game's first input wait, where the trace harness (tools/trace/README.md) takes its one snap and ends
-    the run."""
+    """The package's first start as a player's, with an empty save folder: no game folder in the environment, started
+    from a folder that is neither the program's nor the game's, the game reached only through the setup (its pick
+    hook standing in for the player's pick). It copies the game beside the saves, imports the story
+    (story/import.json) and reaches the game's first input wait, where the trace harness (tools/trace/README.md)
+    takes its one snap and ends the run. (chr-v1.0.2 on Windows lost the setup's folder here, and an environment
+    holding it hid that.)"""
     home = resources_of(executable)
     for folder in DATA_FOLDERS:
         if not list((home / folder).glob("*.json")):
             raise RuntimeError(f"The package has no {folder}")
     with tempfile.TemporaryDirectory(prefix="chr-first-run-") as scratch:
         scratch = Path(scratch)
-        saves, out = scratch / "saves", scratch / "harness"
+        saves, out, elsewhere = scratch / "saves", scratch / "harness", scratch / "elsewhere"
         out.mkdir()
+        elsewhere.mkdir()
         script = scratch / "first.keys"
         script.write_text("@snap:first_wait\n", encoding="utf-8")
-        env = dict(quiet_env(saves), REVENGE_ASSET_DIRECTORY=str(Path(game).resolve()),
+        env = dict(quiet_env(saves), REVENGE_SETUP_PICK=str(Path(game).resolve()),
                    REVENGE_HARNESS_SCRIPT=str(script), REVENGE_HARNESS_OUT=str(out))
         try:
-            result = subprocess.run([str(executable)], cwd=scratch, env=env, capture_output=True, text=True,
+            result = subprocess.run([str(executable)], cwd=elsewhere, env=env, capture_output=True, text=True,
                                     timeout=FIRST_RUN_SECONDS)
         except subprocess.TimeoutExpired:
             raise RuntimeError(f"Packaged first run did not reach the game's first input wait in {FIRST_RUN_SECONDS} s") from None
         snaps = (out / "snaps.txt").read_text(encoding="utf-8").split() if (out / "snaps.txt").is_file() else []
         imported = (saves / "story" / "import.json").is_file()
-        if result.returncode != 0 or snaps != ["first_wait"] or not (out / "done.txt").is_file() or not imported:
+        chosen = (saves / "setup.txt").is_file() and any((saves / "install").iterdir()) if (saves / "install").is_dir() else False
+        if result.returncode != 0 or snaps != ["first_wait"] or not (out / "done.txt").is_file() or not imported or not chosen:
             tail = (result.stdout + result.stderr).splitlines()[-10:]
-            raise RuntimeError(f"Packaged first run: exit {result.returncode}, story imported {imported}, snaps {snaps}:\n"
-                               + "\n".join(tail))
-        print("First run from the package: story imported, the game reached its first input wait")
-        check_title_shot(executable, game, saves, scratch)
+            log = saves / "revenge.log"
+            if log.is_file():
+                tail += log.read_text(encoding="utf-8", errors="replace").splitlines()[-10:]
+            raise RuntimeError(f"Packaged first run: exit {result.returncode}, set up {chosen}, story imported {imported}, "
+                               f"snaps {snaps}:\n" + "\n".join(tail))
+        print("First run from the package, as a player's (the game through the setup, none in the environment, started "
+              "elsewhere): set up, story imported, the game reached its first input wait")
+        check_title_shot(executable, saves, scratch, elsewhere)
 
 
 def bmp_picture(path):
@@ -431,17 +440,17 @@ def bmp_picture(path):
     return width, height, len({pixels[i:i + step] for i in range(0, len(pixels) - step, step * 7)})
 
 
-def check_title_shot(executable, game, saves, scratch):
-    """A second start, the story imported by the first: the window's picture at the title, through the smoke input's
+def check_title_shot(executable, saves, scratch, elsewhere):
+    """A second start, a player's too: the game folder only from the setup's setup.txt, the story imported by the first,
+    started from `elsewhere`. The window's picture at the title, through the smoke input's
     shot:NAME (docs/CAMPAIGN_SMOKE_TEST.md), asked for once a second until one holds a picture (more than 16 colours,
     at least 320x200). The title waits for a key, so the run is then ended as the system's quit ends it (SIGTERM; on
     Windows the process is ended), and killed only if it has not gone in 10 s. With --shots the capture is kept there."""
     shots = scratch / "shots"
     shots.mkdir()
     items = ",".join(f"1000:shot:t{n:02}" for n in range(1, TITLE_SECONDS + 1))
-    env = dict(quiet_env(saves), REVENGE_ASSET_DIRECTORY=str(Path(game).resolve()), REVENGE_SMOKE_INPUT=items,
-               REVENGE_SMOKE_SHOTS=str(shots))
-    run = subprocess.Popen([str(executable)], cwd=scratch, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env = dict(quiet_env(saves), REVENGE_SMOKE_INPUT=items, REVENGE_SMOKE_SHOTS=str(shots))
+    run = subprocess.Popen([str(executable)], cwd=elsewhere, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     found, deadline = None, time.monotonic() + TITLE_SECONDS + 15
     try:
         while found is None and run.poll() is None and time.monotonic() < deadline:

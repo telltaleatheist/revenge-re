@@ -27,7 +27,9 @@
  * plays from REVENGE_ASSET_DIRECTORY when it is set, or as REVENGE.CFG
  * beside the program says when there is one (a build tree's); else from the
  * folder the setup chose (setup.txt in the player's folder), found, or
- * picked on the setup screen, which then becomes REVENGE_ASSET_DIRECTORY.
+ * picked on the setup screen, which is handed to the start directly
+ * (SDLHost_SetAssetDirectory) and becomes REVENGE_ASSET_DIRECTORY for the
+ * menu.
  */
 int SetupHost_Start(int argc, char **argv);
 /* The recipe for the kit's setup screen, for a fresh setup of the player's folder `user`

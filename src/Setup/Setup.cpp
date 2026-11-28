@@ -5,6 +5,7 @@
 #include <rekit/archive.h>
 #include <rekit/files.h>
 #include <rekit/hash.h>
+#include <SDL3/SDL_stdinc.h>
 
 #include <algorithm>
 #include <cctype>
@@ -54,9 +55,11 @@ std::string with_slash(std::string dir)
     return dir;
 }
 
+// SDL_getenv, never std::getenv: on Windows, SDL_setenv_unsafe (--write-dir) sets the process's environment, and the
+// C library's own copy, taken at start-up, never sees it.
 std::string env(const char *name)
 {
-    const char *v = std::getenv(name);
+    const char *v = SDL_getenv(name);
     return v ? v : "";
 }
 

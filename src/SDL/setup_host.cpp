@@ -4,6 +4,7 @@
 #include "Setup/Setup.h"
 
 #include "game_paths.h"
+#include "host_config.h"
 #include "kit_menu.h"
 #include "kit_menu.h"
 
@@ -50,9 +51,11 @@ std::string program_dir()
     return base ? base : "";
 }
 
+// SDL_getenv, never std::getenv: on Windows, SDL_setenv_unsafe (apply_play's --write-dir) sets the process's
+// environment, and the C library's own copy, taken at start-up, never sees it.
 std::string env(const char *name)
 {
-    const char *v = std::getenv(name);
+    const char *v = SDL_getenv(name);
     return v ? v : "";
 }
 
@@ -571,7 +574,8 @@ try
     const int ready = resolve_game(setup_only, &folder);
     if (setup_only) return ready;
     if (ready != rekit::kSetupReady) return ready == rekit::kSetupCancelled ? 0 : 1;  // the player's own cancel ends quietly
-    SDL_setenv_unsafe("REVENGE_ASSET_DIRECTORY", folder.c_str(), 1);
+    SDLHost_SetAssetDirectory(folder.c_str());  // the start's own folder (src/SDL/host_config.cpp)
+    SDL_setenv_unsafe("REVENGE_ASSET_DIRECTORY", folder.c_str(), 1);  // and the menu's (kit_menu.cpp, SDL_getenv)
     open_play_log();
     Platform_SetMenu(KitMenu_Platform());
     record_program();
