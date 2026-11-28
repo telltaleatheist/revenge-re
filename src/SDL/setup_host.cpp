@@ -342,7 +342,7 @@ std::string run_screen(bool setup_only, const std::string &found, bool searched,
     }
     else if (!found.empty())
     {
-        o.in_use = found, o.play_button = !setup_only;
+        o.in_use = found, o.play_button = !setup_only && setup::check_install(found).state == rekit::Status::kReady;
         const std::string files = say_files(setup::check_folder(found));
         if (!files.empty()) o.notice = "The files in use: " + files;
         o.same_words = "Those are the files in use. Pick another copy.";
@@ -587,8 +587,8 @@ int resolve_game(bool setup_only, std::string *folder)
     const std::string user = setup::user_folder();
     bool searched = false;
     const std::string found = setup::find_install(remembered(user), user, program_dir(), &searched, SetupHost_GameInstall(user));
-    std::string game;
-    if (!setup_only && !found.empty() && !searched) game = found;
+    std::string game;  // a copy with files missing is never played: the setup opens on it
+    if (!setup_only && !found.empty() && !searched && setup::check_install(found).state == rekit::Status::kReady) game = found;
     if (const std::string scripted = env("REVENGE_SETUP_PICK"); game.empty() && !scripted.empty())
     {
         std::string why;

@@ -9,6 +9,7 @@
 #include "Setup/FileCheck.h"
 #include "Setup/Setup.h"
 
+#include <rekit/sources.h>
 #include <rekit/status.h>
 
 #include <algorithm>
@@ -134,6 +135,15 @@ void with_game(const fs::path &work, const fs::path &game)
     check(st.state == rekit::Status::kReady && st.where == in.dir && st.data == "1.00" && st.game == "chr", "status: ready");
     const setup::Installed again = setup::install(f, in.dir);
     check(again.ok && setup::check_install(in.dir).state == rekit::Status::kReady, "install: again over our own install");
+    // A file the program opens gone from the install: incomplete, never played (the setup opens on it), and named.
+    const std::string gone = setup::game_files().front().name;
+    const std::string at = rekit::any_case_path(in.dir, gone);
+    fs::remove(at);
+    const setup::Check without = setup::check_install(in.dir);
+    check(without.state == rekit::Status::kIncomplete && without.missing.size() == 1 &&
+            without.missing[0].find(gone) != std::string::npos,
+        "check_install: a file the game needs missing (" + gone + ") is incomplete");
+    check(setup::status("", user.string(), "", "9.9.9").state == rekit::Status::kIncomplete, "status: incomplete");
 }
 
 }  // namespace

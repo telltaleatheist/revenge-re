@@ -335,7 +335,17 @@ Check check_install(const std::string &dir)
     if (program.empty()) return c.why = "no REVENGE.EXE", c;
     c.version = edition(read_file(program, kProgramLimit));
     if (c.version.empty()) return c.why = "REVENGE.EXE is not an edition this program knows", c;
-    c.state = rekit::Status::kReady;
+    std::vector<std::string> absent;
+    for (const GameFile &f : game_files())
+        if (rekit::any_case_path(dir, f.name).empty()) absent.emplace_back(f.name);
+    if (!absent.empty())
+    {
+        std::string names;
+        for (size_t i = 0; i < absent.size() && i < 5; ++i) names += (i ? ", " : "") + absent[i];
+        if (absent.size() > 5) names += " and " + std::to_string(absent.size() - 5) + " more";
+        c.missing.push_back("files the game needs are missing: " + names);
+    }
+    c.state = c.missing.empty() ? rekit::Status::kReady : rekit::Status::kIncomplete;
     return c;
 }
 

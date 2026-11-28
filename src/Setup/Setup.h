@@ -78,8 +78,10 @@ struct Check
     std::vector<std::string> missing;  // kIncomplete: in plain words
     std::string why;                   // kMissing: why this folder is not the game
 };
-// Whether `dir` is a playable copy: a known REVENGE.EXE in it. (After the story's import play never opens it, but it
-// is what tells the copy, and the import is made again from it when the story folder goes.)
+// Whether `dir` is a playable copy: a known REVENGE.EXE in it (after the story's import play never opens it, but it
+// is what tells the copy, and the import is made again from it when the story folder goes), and every file the
+// program opens (FileCheck.h's list) there: one missing is kIncomplete, which a start never plays (the setup opens on
+// it). Damaged or different files don't change the state: CHECK MY FILES and the setup's note say so.
 Check check_install(const std::string &dir);
 
 // `dir` when it holds REVENGE.EXE, else the first folder under it, `depth` levels down at most (shallowest first,
