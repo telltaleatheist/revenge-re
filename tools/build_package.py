@@ -391,7 +391,7 @@ def check_served_setup(executable, game):
 def check_first_run(executable, game):
     """The package's first start as a player's, with an empty save folder: no game folder in the environment, started
     from a folder that is neither the program's nor the game's, the game reached only through the setup (its pick
-    hook standing in for the player's pick). It copies the game beside the saves, imports the story
+    hook standing in for the player's pick). It uses the picked folder where it is (nothing copied), imports the story
     (story/import.json) and reaches the game's first input wait, where the trace harness (tools/trace/README.md)
     takes its one snap and ends the run. (chr-v1.0.2 on Windows lost the setup's folder here, and an environment
     holding it hid that.)"""
@@ -415,7 +415,8 @@ def check_first_run(executable, game):
             raise RuntimeError(f"Packaged first run did not reach the game's first input wait in {FIRST_RUN_SECONDS} s") from None
         snaps = (out / "snaps.txt").read_text(encoding="utf-8").split() if (out / "snaps.txt").is_file() else []
         imported = (saves / "story" / "import.json").is_file()
-        chosen = (saves / "setup.txt").is_file() and any((saves / "install").iterdir()) if (saves / "install").is_dir() else False
+        chosen = same_path(remembered_folder(saves), game) and not (saves / "install").exists() and \
+            not (resources_of(executable) / "install").exists()
         if result.returncode != 0 or snaps != ["first_wait"] or not (out / "done.txt").is_file() or not imported or not chosen:
             tail = (result.stdout + result.stderr).splitlines()[-10:]
             log = saves / "revenge.log"
@@ -430,7 +431,8 @@ def check_first_run(executable, game):
 
 def check_found_first_run(executable, game):
     """A first start with a copy already on this computer and no click: the setup's own first-start search finds it and
-    sets it up at once ("start: a copy found at"), with no confirm, and the game reaches its first input wait. The copy
+    sets it up at once ("start: a copy found at"), with no confirm, read where it is (nothing copied), and the game
+    reaches its first input wait. The copy
     is in a stand-in home's Games/Revenge (HOME); on Windows, whose search has no home folder, beside a copy of the
     program's folder. (chr-v1.0.0 to 1.0.3 searched first themselves and showed the find with INSTALL to press.)"""
     with tempfile.TemporaryDirectory(prefix="chr-found-") as scratch:
@@ -462,15 +464,70 @@ def check_found_first_run(executable, game):
         prefix = "setup: start: a copy found at "
         at = [line[len(prefix):].strip() for line in log.splitlines() if line.startswith(prefix)]
         found_it = bool(at) and Path(at[0]).resolve() == copy.resolve()
-        chosen = (saves / "setup.txt").is_file() and (saves / "install").is_dir() and any((saves / "install").iterdir())
+        chosen = same_path(remembered_folder(saves), copy) and not (saves / "install").exists() and \
+            not (program.parent / "install").exists()
         imported = (saves / "story" / "import.json").is_file()
         confirm = "setup: screen confirm:" in log
         if result.returncode != 0 or snaps != ["first_wait"] or not found_it or confirm or not chosen or not imported:
             raise RuntimeError(f"Packaged first run with a copy found: exit {result.returncode}, found line "
                                f"{at[0] if at else None}, confirm shown {confirm}, set up {chosen}, story imported {imported}, "
                                f"snaps {snaps}:\n" + "\n".join(log.splitlines()[-15:]))
-    print("First run from the package with a copy on this computer: found and set up at once (no confirm), story "
-          "imported, the game reached its first input wait")
+    print("First run from the package with a copy on this computer: found and set up at once (no confirm), read where "
+          "it is, story imported, the game reached its first input wait")
+
+
+def check_moved_install(executable, game):
+    """An earlier version's player, at the first start of this one from a package folder (a zip's or a tarball's, which
+    is the game's folder as it holds only the package's files): the copy that version set up in the player's folder's
+    install/ (its revenge-install.txt, setup.txt naming it) moves into the package folder's install/, setup.txt points
+    there, the folder gets the game's mark, and the game reaches its first input wait. Run from a copy of the package
+    folder, so the package checked stays as it was."""
+    with tempfile.TemporaryDirectory(prefix="chr-moved-") as scratch:
+        scratch = Path(scratch)
+        saves, out, elsewhere = scratch / "saves", scratch / "harness", scratch / "elsewhere"
+        out.mkdir()
+        elsewhere.mkdir()
+        package = scratch / "package"
+        shutil.copytree(Path(executable).parent, package)
+        old = saves / "install"
+        shutil.copytree(game, old)
+        (old / "revenge-install.txt").write_text("Copied by an earlier version's setup.\n", encoding="utf-8")
+        (saves / "setup.txt").write_text(f"game_folder = {old}\n", encoding="utf-8")
+        script = scratch / "first.keys"
+        script.write_text("@snap:first_wait\n", encoding="utf-8")
+        env = dict(quiet_env(saves), REVENGE_HARNESS_SCRIPT=str(script), REVENGE_HARNESS_OUT=str(out))
+        try:
+            result = subprocess.run([str(package / Path(executable).name)], cwd=elsewhere, env=env, capture_output=True,
+                                    text=True, timeout=FIRST_RUN_SECONDS)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"Packaged start after the move did not reach the first input wait in {FIRST_RUN_SECONDS} s") from None
+        snaps = (out / "snaps.txt").read_text(encoding="utf-8").split() if (out / "snaps.txt").is_file() else []
+        log = result.stdout + result.stderr
+        moved = "setup: moved the game files from" in log and (package / "install" / "REVENGE.EXE").is_file() and \
+            not old.exists() and same_path(remembered_folder(saves), package / "install")
+        mark = package / "rebuild-game-folder.txt"
+        marked = mark.is_file() and "game=chr\n" in mark.read_text(encoding="utf-8")
+        if result.returncode != 0 or snaps != ["first_wait"] or not moved or not marked:
+            raise RuntimeError(f"Packaged start after the move: exit {result.returncode}, moved {moved}, marked {marked}, "
+                               f"snaps {snaps}:\n" + "\n".join(log.splitlines()[-15:]))
+    print("The earlier copy in the player's folder moved once into the package folder's install/, setup.txt pointed "
+          "there, the folder marked, and the game reached its first input wait")
+
+
+def remembered_folder(saves):
+    """setup.txt's game_folder in the player's folder `saves`, or None."""
+    setup = Path(saves) / "setup.txt"
+    if not setup.is_file():
+        return None
+    for line in setup.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "game_folder":
+            return value.strip()
+    return None
+
+
+def same_path(a, b):
+    return a is not None and b is not None and Path(a).resolve() == Path(b).resolve()
 
 
 def bmp_picture(path):
@@ -553,6 +610,11 @@ def smoke(executable, game, architecture=None):
         if game:
             check_first_run(program, game)
             check_found_first_run(program, game)
+            if (Path(program).parent / "rebuild-files.sha256").is_file() and Path(program).parent.name != "bin":
+                check_moved_install(program, game)  # a zip's or a tarball's folder: the game's folder
+            else:
+                print("The move of an earlier copy: not checked here (only a zip's or a tarball's folder is the game's "
+                      "folder by what it holds)")
         else:
             print("First run from the package: SKIPPED (no game given: --game or REVENGE_GAME)")
 

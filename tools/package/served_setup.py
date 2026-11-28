@@ -136,8 +136,8 @@ def checks(program, env, scratch, game=None):
     yield tree(scratch / "look") == ["setup.log"], "break: nothing made in the player's folder but the log"
 
     if not game:
-        for part in ("look: the game", "install: copied and remembered", "install: --status ready there",
-                     "copies: the install, in use", "look: the install in place"):
+        for part in ("look: the game", "install: read where it is and remembered", "install: --status ready there",
+                     "copies: the copy, in use", "look: the copy again"):
             yield None, part
         return
     copy = scratch / "copy"
@@ -147,21 +147,22 @@ def checks(program, env, scratch, game=None):
     install = user / "install"
     a = ask(program, ["--setup", "--look", copy], user_env("user"))
     yield a.clean() and a.code == 0 and a.last.get("ok") and not a.last.get("in_place") and same(a.last.get("path"), copy) and \
-        "(1.00)" in a.last.get("words", "") and same(a.last.get("into"), install), "look: the game (%s)" % a
+        "(1.00)" in a.last.get("words", ""), "look: the game (%s)" % a
+    # A copy installed in a plain folder is the player's own: used where it is, nothing copied or written into it.
     a = ask(program, ["--setup", "--install", copy], user_env("user"))
-    yield a.clean() and a.code == 0 and a.last.get("ok") and same(a.last.get("where"), install) and \
-        (install / "REVENGE.EXE").is_file() and tree(copy) == before and same(remembered(user), install), \
-        "install: copied and remembered, the original left as it was (%s)" % a
+    yield a.clean() and a.code == 0 and a.last.get("ok") and same(a.last.get("where"), copy) and not install.exists() and \
+        tree(copy) == before and same(remembered(user), copy), \
+        "install: read where it is and remembered, nothing copied, the copy left as it was (%s)" % a
     _, st = status("user")
-    yield st.get("files", {}).get("state") == "ready" and same(st["files"].get("where"), install) and \
+    yield st.get("files", {}).get("state") == "ready" and same(st["files"].get("where"), copy) and \
         st["files"].get("data") == "1.00", "install: --status ready there"
     c = ask(program, ["--setup", "--copies"], user_env("user"))
-    # The copy it was made from is on this computer too (beside the program, for the search): listed, not in use.
     rows = [m for m in c.lines if isinstance(m, dict) and m.get("copy")]
-    mine = [m for m in rows if same(m["copy"], install)]
+    mine = [m for m in rows if same(m["copy"], copy)]
     yield c.clean() and c.code == 0 and len(mine) == 1 and mine[0].get("in_use") and mine[0].get("data") == "1.00" and \
-        not mine[0].get("missing") and sum(1 for m in rows if m.get("in_use")) == 1, "copies: the install, in use (%s)" % c
-    a = ask(program, ["--setup", "--look", install], user_env("user"))
-    yield a.clean() and a.code == 0 and a.last.get("in_place") and same(a.last.get("where"), install), \
-        "look: the install in place (%s)" % a
+        not mine[0].get("missing") and sum(1 for m in rows if m.get("in_use")) == 1, "copies: the copy, in use (%s)" % c
+    # The kit's --look says in_place only for its own default_out (re-setup-kit setup_serve.cpp): the copy in use is
+    # looked at as any other, and installing it again changes nothing.
+    a = ask(program, ["--setup", "--look", copy], user_env("user"))
+    yield a.clean() and a.code == 0 and a.last.get("ok") and tree(copy) == before, "look: the copy again (%s)" % a
     shutil.rmtree(str(copy), ignore_errors=True)
