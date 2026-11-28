@@ -9,6 +9,7 @@
 #include "kit_menu.h"
 
 #include <rekit/family_root.h>
+#include <rekit/files.h>
 #include <rekit/game_folder.h>
 #include <rekit/game_location.h>
 #include <rekit/program_record.h>
@@ -253,6 +254,17 @@ rekit::sdl::Theme theme()
     return t;
 }
 
+// A copy installed in a plain folder is used where it is, never copied (the kit's DESIGN.md, A player's own copy is
+// read where it is): its folder, or "" for what is copied into the game's folder (an archive, a disc image). The game
+// never writes into it: everything it writes goes to the player's folder (game_paths.h).
+std::string in_place(const rekit::Found &f)
+{
+    if (f.kind != rekit::Found::kInstall || !f.on_disk || !f.steps.empty()) return "";
+    std::error_code ec;
+    const fs::path from = (utf8_path(f.path) / f.root).lexically_normal();
+    return (fs::is_directory(from, ec) ? from : from.parent_path()).string();
+}
+
 // The recipe for the kit's setup, on its screen or on the launcher's (`served`). `in_use`: the game folder in use, ""
 // none.
 rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bool served)
@@ -286,6 +298,15 @@ rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bo
     g.recognise = setup::recognise;
     g.install = [](const rekit::Found &f, const std::string &out, const std::string &, const rekit::sdl::ProgressFn &progress)
     {
+        if (const std::string own = in_place(f); !own.empty())
+        {
+            rekit::sdl::InstallResult o;
+            o.ok = true, o.install_dir = own;
+            o.summary = std::string(setup::kTitle) + " is set up: your copy in " + own + " is played where it is, and nothing is written into it.";
+            if (const std::string files = setup::files_note(setup::check_folder(own)); !files.empty()) o.summary += " " + files;
+            std::fprintf(stderr, "setup: your copy is read where it is: %s\n", own.c_str());
+            return o;
+        }
         const setup::Installed r = setup::install(f, out, [&](double at, const std::string &file)
             { return progress(rekit::sdl::Progress{ "Copying the game files", at, file }); });
         rekit::sdl::InstallResult o;
@@ -332,8 +353,8 @@ std::string run_screen(bool setup_only, const std::string &found, bool searched,
     return r.exit == rekit::kSetupReady ? r.install_dir : std::string();
 }
 
-// A test's stand-in for the player's pick: walked by the kit and copied into the player's folder with no screen. ""
-// with `why` when not.
+// A test's stand-in for the player's pick: walked by the kit, with no screen; a plain folder is used where it is, an
+// archive copied into the game's folder. "" with `why` when not.
 std::string take_copy(const std::string &picked, const std::string &user, std::string *why)
 {
     const rekit::Found f = rekit::find_source(picked, setup::rules());
@@ -346,6 +367,11 @@ std::string take_copy(const std::string &picked, const std::string &user, std::s
         return "";
     }
     say_files(setup::check_found(f));
+    if (const std::string own = in_place(f); !own.empty())
+    {
+        std::fprintf(stderr, "setup: your copy is read where it is: %s\n", own.c_str());
+        return own;
+    }
     const setup::Installed r = setup::install(f, SetupHost_GameInstall(user));
     if (!r.ok)
     {
@@ -452,6 +478,44 @@ void settle_game_folder(const std::string &install)
     if (rekit::may_record_run(folder, all_users) &&
         !rekit::write_family_root({ utf8_path(folder).parent_path().string(), all_users ? "all" : "user", setup::kId, "" }, &error))
         std::fprintf(stderr, "setup: couldn't record the family folder: %s\n", error.c_str());
+}
+
+// Every copy so far was set up in the player's folder's install/. On the first start that has a game folder, that
+// copy moves once into the game folder's install/ (the kit's DESIGN.md, Existing installs): only one our setup made
+// (its revenge-install.txt), never a player's own copy, and only while it is the one in use (setup.txt names it, or
+// nothing does). On the same disk a rename; across disks a copy (its free space checked first), then the old one
+// removed; never half moved. setup.txt is pointed at the new place. A copy that can't move is read where it is.
+void move_old_install(const std::string &user)
+{
+    const std::string from = setup::default_install(user), to = SetupHost_GameInstall(user);
+    std::error_code ec;
+    const fs::path old_dir = utf8_path(from), new_dir = utf8_path(to);
+    if (from.empty() || to == from || !fs::is_regular_file(old_dir / setup::kInstallMarker, ec)) return;
+    const std::string in_use = setup::remembered_folder(user);
+    if (!in_use.empty() && !fs::equivalent(utf8_path(in_use), old_dir, ec)) return;
+    if (fs::exists(new_dir, ec) && !fs::is_empty(new_dir, ec))
+    {
+        std::fprintf(stderr, "setup: the game files stay in %s: %s is already there\n", from.c_str(), to.c_str());
+        return;
+    }
+    fs::remove(new_dir, ec);  // an empty one
+    fs::create_directories(new_dir.parent_path(), ec);
+    fs::rename(old_dir, new_dir, ec);
+    if (ec)
+    {  // another disk
+        const rekit::CopyResult c = rekit::copy_folder(from, to);
+        if (!c.ok)
+        {
+            std::fprintf(stderr, "setup: the game files are read where they are, %s: %s\n", from.c_str(),
+                c.no_space ? "not enough room to move them" : c.error.c_str());
+            return;
+        }
+        fs::remove_all(old_dir, ec);
+        if (ec) std::fprintf(stderr, "setup: %s could not be removed after the move (%s)\n", from.c_str(), ec.message().c_str());
+    }
+    std::fprintf(stderr, "setup: moved the game files from %s into %s\n", from.c_str(), to.c_str());
+    if (!in_use.empty() && !setup::remember_folder(user, to))
+        std::fprintf(stderr, "setup: couldn't save the game folder in %s\n", setup::kSetupFile);
 }
 
 void keep_folder(const std::string &user, const std::string &dir)
@@ -702,6 +766,7 @@ try
         watch_for_play();
         return -1;
     }
+    move_old_install(setup::user_folder());
     std::string folder;
     const int ready = resolve_game(setup_only || then_play, &folder);
     if (setup_only) return ready;
