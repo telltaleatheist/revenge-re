@@ -11,8 +11,9 @@ do not identify an original DOS release.
   its header and its badge (`theme()`, `src/SDL/setup_host.cpp`).
 - The badge is the launcher's medallion for this game,
   `data/setup/badge.png` (`tools/package/ICONS.md`), drawn in its own shape.
-- The menu shows the pointer the game hid and lets a held mouse button go
-  while it is open; both are put back before the game resumes.
+- The menu shows the pointer the game hid and frees a mouse the game had
+  captured (relative mode) while it is open; both are put back before the
+  game resumes.
 - The note about the menu's keys keeps its words after a fullscreen switch.
 - `setup_download_test` builds and passes on Windows: a shadowed name
   (C4456) and its catalog's `file:///E:/...` address.

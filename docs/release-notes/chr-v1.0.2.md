@@ -21,8 +21,8 @@ changed.
   setup window and the menu, in its own shape.
 - **The mouse pointer shows over the setup menu.** The game hides the pointer
   while it plays, so in 1.0.0 and 1.0.1 there was none over the menu. It now
-  shows while the menu is open, and a mouse button held when the menu opened
-  is let go; both are as they were when the game goes on.
+  shows while the menu is open, and a mouse the game had captured is set free;
+  both go back to how they were when the game goes on.
 - **The note about the menu's keys no longer goes blank.** After switching to
   or from full screen, the small note in the corner could show an empty box;
   it now keeps its words.
