@@ -104,11 +104,12 @@ void usage(std::FILE *to, const std::string &name)
 {
     std::fprintf(to,
         "Usage: %s [--windowed] [--window WxH] [--nosound] [--hidden] [--write-dir DIRECTORY] [--ready-file FILE]\n"
-        "       %s --status | --setup | --version | --help\n"
+        "       %s --status | --setup | --setup --then-play | --version | --help\n"
         "       %s --setup --describe | --search | --copies | --look PICK | --install PICK [--folder DIRECTORY]\n"
         "Plays The Crescent Hawks' Revenge from your own copy of the DOS game. With no copy set up it opens the\n"
         "setup: pick your copy, its folder or the archive it came in, and it is copied beside the saves. --status\n"
-        "prints what is found as JSON; --setup only sets the game up, with more words as the launcher asks it.\n",
+        "prints what is found as JSON; --setup only sets the game up, with more words as the launcher asks it;\n"
+        "--setup --then-play (the menu's CHANGE) sets it up, then plays the copy chosen.\n",
         name.c_str(), name.c_str(), name.c_str());
 }
 
@@ -679,8 +680,11 @@ try
     if (rekit::sdl::move_loose_mac_app_at_start(setup::kFolderKey, setup::kFolderName, [](const std::string &line)
             { std::fprintf(stderr, "setup: %s\n", line.c_str()); }))
         return 0;
+    // --setup --then-play: the in-game menu's CHANGE. The setup screen whatever is found, then the game on the copy
+    // chosen; a cancel there just ends.
+    const bool then_play = args.size() == 2 && args[0] == "--setup" && args[1] == "--then-play";
     const bool setup_only = args.size() == 1 && args[0] == "--setup";
-    if (!setup_only)
+    if (!setup_only && !then_play)
     {
         if (const std::string why = parse_play(args, &play); !why.empty())
         {
@@ -699,7 +703,7 @@ try
         return -1;
     }
     std::string folder;
-    const int ready = resolve_game(setup_only, &folder);
+    const int ready = resolve_game(setup_only || then_play, &folder);
     if (setup_only) return ready;
     if (ready != rekit::kSetupReady) return ready == rekit::kSetupCancelled ? 0 : 1;  // the player's own cancel ends quietly
     SDLHost_SetAssetDirectory(folder.c_str());  // the start's own folder (src/SDL/host_config.cpp)

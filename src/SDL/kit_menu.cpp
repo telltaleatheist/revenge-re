@@ -173,9 +173,9 @@ rekit::sdl::MenuHooks hooks(SDL_Window *window)
     h.settings = { in_folder(write, HOST_SETTINGS_FILE_NAME) };
     h.reset_settings = []
     { return HostSettings_Reset() != 0; };
-    h.restart_for_setup = []
+    h.restart_for_setup = []  // CHANGE: the setup, then the game again on the copy chosen
     {
-        if (!rekit::sdl::relaunch_for_setup({ "--setup" }))
+        if (!rekit::sdl::relaunch_for_setup({ "--setup", "--then-play" }))
             std::fprintf(stderr, "setup menu: the setup could not be started again\n");
         Platform_RequestQuit();
     };
