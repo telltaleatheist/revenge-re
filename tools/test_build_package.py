@@ -255,13 +255,20 @@ class BackgroundApp(unittest.TestCase):
             subprocess.run(["codesign", "--verify", "--deep", "--strict", str(copy)], check=True)
 
     @unittest.skipIf(sys.platform != "darwin", "A Mac's apps and signatures")
-    def test_the_smoke_starts_the_apps_own_program_once_with_status(self):
+    def test_the_smoke_starts_an_unlaunched_copy_of_the_apps_own_program_once_with_status(self):
+        # Never the app itself: a launched notarized bundle can't be stapled (Error 73).
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "started.txt"
             app = self.app(directory, f'#!/bin/sh\necho "$0 $*" >> "{log}"\nexit 0\n'.encode())
             with smoke_checks():
                 build_package.smoke(app / "Contents/MacOS/chr", Path(directory))
-            self.assertEqual(log.read_text().splitlines(), [f"{app}/Contents/MacOS/chr --status"])
+            started = log.read_text().splitlines()
+            self.assertEqual(len(started), 1)
+            program, args = started[0].rsplit(" ", 1)
+            self.assertEqual(args, "--status")
+            self.assertTrue(program.endswith(f"/{app.name}/Contents/MacOS/chr"), program)
+            self.assertNotEqual(Path(program).parent.parent.parent, app)
+            self.assertIn("chr-own-signature-", program)
 
     @unittest.skipIf(sys.platform != "darwin", "A Mac's apps and signatures")
     def test_an_app_whose_own_program_fails_is_not_smoked(self):

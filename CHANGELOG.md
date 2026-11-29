@@ -4,6 +4,14 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.1.1 - 2026-11-29
+
+- An all-users install's setup: with the game folder's `install/` there (the
+  Setup's, users-modify), the copy is staged and put in place inside it
+  (`rekit::stage_folder`, `rekit::put_in_folder`) and its lock is
+  `rekit::fill_lock`, so nothing is written beside it and its rights stay; a
+  stopped put-in-place is finished by `check_install` (`rekit::finish_fill`).
+
 ## 1.1.0 - 2026-11-29
 
 - The family folder (re-setup-kit's DESIGN.md, "Where a game lives"). The

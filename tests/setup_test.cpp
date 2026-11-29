@@ -6,9 +6,13 @@
 //
 //   setup_test WORK_DIR
 
+#if !defined(_WIN32)
+#include <sys/stat.h>
+#endif
 #include "Setup/FileCheck.h"
 #include "Setup/Setup.h"
 
+#include <rekit/files.h>
 #include <rekit/sources.h>
 #include <rekit/status.h>
 
@@ -142,6 +146,31 @@ void with_game(const fs::path &work, const fs::path &game)
     check(st.state == rekit::Status::kReady && st.where == in.dir && st.data == "1.00" && st.game == "chr", "status: ready");
     const setup::Installed again = setup::install(f, in.dir);
     check(again.ok && setup::check_install(in.dir).state == rekit::Status::kReady, "install: again over our own install");
+#if !defined(_WIN32)
+    // An install folder that is there, in a folder the setup can't write (an all-users Setup's {app}, where only
+    // install\ is the player's to change): filled inside it, the folder itself kept, nothing written beside it.
+    {
+        const fs::path app = work / "allusers", aout = app / "install";
+        fs::create_directories(aout);
+        fs::permissions(app, fs::perms::owner_read | fs::perms::owner_exec | fs::perms::group_read | fs::perms::group_exec |
+                fs::perms::others_read | fs::perms::others_exec);
+        struct stat before{}, after{};
+        ::stat(aout.c_str(), &before);
+        setup::Installed all = setup::install(f, aout.string());
+        ::stat(aout.c_str(), &after);
+        const auto beside = [&] { return std::distance(fs::directory_iterator(app), fs::directory_iterator()); };
+        check(all.ok && fs::is_regular_file(aout / "REVENGE.EXE") && fs::exists(aout / setup::kInstallMarker),
+            "install: inside a Setup's install folder");
+        check(before.st_ino == after.st_ino && beside() == 1, "install: the folder itself kept, nothing written beside it");
+        check(!fs::exists(aout / rekit::kFillStage) && !fs::exists(aout / rekit::kFillOld) && !fs::exists(aout / rekit::kFillMark) &&
+                !fs::exists(aout / rekit::kFillLock), "install: none of the put-in-place's own names left");
+        all = setup::install(f, aout.string());
+        ::stat(aout.c_str(), &after);
+        check(all.ok && before.st_ino == after.st_ino && beside() == 1 && fs::is_regular_file(aout / "REVENGE.EXE"),
+            "install: an older copy of ours replaced inside the same folder");
+        fs::permissions(app, fs::perms::owner_all);
+    }
+#endif
     // A file the program opens gone from the install: incomplete, never played (the setup opens on it), and named.
     const std::string gone = setup::game_files().front().name;
     const std::string at = rekit::any_case_path(in.dir, gone);

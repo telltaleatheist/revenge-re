@@ -172,6 +172,21 @@ def sign_app(root, app):
     run(root / SIGNER, "app", app, "--entitlements", root / "tools/package/chr.entitlements")
 
 
+def cdhash(bundle):
+    """The code directory hash codesign gives `bundle`."""
+    said = subprocess.run(["codesign", "-dvvv", str(bundle)], capture_output=True, text=True, check=True).stderr
+    found = re.search(r"^CDHash=([0-9a-f]+)$", said, re.M)
+    if not found:
+        raise RuntimeError(f"No CDHash for {bundle}")
+    return found.group(1)
+
+
+def notarize_app(root, app):
+    """The kit's `notarize`: with a Developer ID, the app notarized and its ticket stapled before any image is made of
+    it, so the image carries a stapled app. Nothing has started the app (check_own_signature runs a copy)."""
+    run(root / SIGNER, "notarize", app)
+
+
 def notarize_dmg(root, dmg, app):
     """The kit's `dmg`: the dmg signed and, with a Developer ID, notarized (refused unless Apple accepts it), its ticket
     stapled to it and to the app, and Gatekeeper's verdict checked. Stapling changes the dmg, so its digest comes
@@ -596,8 +611,16 @@ def check_own_signature(executable, architecture=None):
     """A Mac app's own program, as signed, starts and answers --status, hidden. A release's signature has the hardened
     runtime, which the background copy can't keep (background_app.py), so this is the one start of the app itself.
     --status opens no window, so the run is no foreground app."""
+    # Started on an unlaunched ditto copy (the same code directory hash), never the app itself: macOS protects a
+    # launched bundle once its code is notarized, and the staple then fails (Error 73).
+    app = background_app.app_of(executable)
     with tempfile.TemporaryDirectory(prefix="chr-own-signature-") as scratch:
-        args = (["arch", f"-{architecture}"] if architecture else []) + [str(executable), "--status"]
+        copy = Path(scratch) / app.name
+        run("ditto", app, copy)
+        if cdhash(copy) != cdhash(app):
+            raise RuntimeError(f"The copy of {app.name} isn't signed as the app is")
+        program = copy / Path(executable).relative_to(app)
+        args = (["arch", f"-{architecture}"] if architecture else []) + [str(program), "--status"]
         result = subprocess.run(args, cwd=scratch, env=quiet_env(Path(scratch) / "saves"), stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
@@ -929,6 +952,7 @@ def package_mac(root, build, output, label, game):
     sign_app(root, app)  # before the smoke test, so a release's hardened runtime is what is started
     check_record(resources)
     smoke(exe, game)
+    notarize_app(root, app)  # stapled before the image is made of it
 
     dmg = output / f"{STEM}-{label}-mac.dmg"
     dmg_stage = output / "dmg"
