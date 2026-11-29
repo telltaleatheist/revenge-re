@@ -58,7 +58,8 @@ page on what the original does.
   heat is 0 (or 2), so once they have fired they wait to cool right down
   before firing again. Kept; `tools/trace/README.md` (finding 9).
 
-- **Stage 7 can wait for ever.** Shortly before 07:38 the lance leader, the
+- **Hands-off, stage 7 never ends: send one of the lance after the last
+  enemy.** Shortly before 07:38 the lance leader, the
   player's own 'Mech, loses its left leg and can no longer walk (its walking
   speed 0; an engine hit it took is not what stops it). The next 'Mech leads
   the lance from then on, but its route ends where it stands, and from

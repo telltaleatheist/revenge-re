@@ -53,7 +53,7 @@ The quirks kept so far (`DISCOVERIES.md`), weighed against the bar:
 
 | Quirk | Breaks the game? |
 | --- | --- |
-| Stage 7 can wait for ever | Open, to decide: hands-off the battle never ends, but one order (a unit sent at the last enemy) wins it, and `upgrade_lance_pursuit` gives that order. Kept until decided. |
+| Hands-off, stage 7 never ends | No, kept: the bar is a battle that can't go on whatever the player does, and one order (a unit sent after the last enemy) wins it, so the player can always go on. `upgrade_lance_pursuit` gives that order. |
 | Stage 8 is won only after a fight; stage 9 needs the lance taken through one unit at a time | No: each is won by play, the original's way. |
 | After a Restart, every random pilot is pilot 0 | No: weaker pilots, the campaign goes on (`upgrade_restart_pilots`). |
 | Priority list 14; the firepower sum; an enemy without a pilot; timing and heat limits read past their tables | No: computer units that fire or fight worse, nothing stops. |
