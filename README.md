@@ -27,7 +27,7 @@ so far ([supported versions](docs/SUPPORTED_VERSIONS.md)).
 
 ## Status
 
-1.0.3 is out for Windows, macOS and Linux on the
+1.1.0 is out for Windows, macOS and Linux on the
 [Releases page](https://github.com/telltaleatheist/revenge-re/releases). What is
 known to differ from the original, and what no one has played yet, is in its
 notes. Your own copy of the game is needed (above): the first start sets up a
@@ -56,7 +56,7 @@ copy it finds on your computer, or lets you pick one yourself.
   every map. They are fixed here and reported upstream
   ([issue #1](https://github.com/Elthial/Crescent-Hawks-Revenge-sdl-port/issues/1)).
 - The setup and the packages for the BattleTech launcher are built
-  ([packages](#packages-and-the-setup)); 1.0.0 was the first release, 1.0.3 the newest.
+  ([packages](#packages-and-the-setup)); 1.0.0 was the first release, 1.1.0 the newest.
 - Not yet: the rest of the campaign compared, and the old hardware layers
   replaced (graphics, input and timing).
 
@@ -156,11 +156,10 @@ headless, and checks the setup and a first run.
 
 A package's first start without a game runs the setup (re-setup-kit's) in a
 small window: a copy found on the computer is checked and set up at once (a
-problem with it is shown first); with none found, release 1.00 is downloaded
-from the launcher's signed list at once; a failure, a cancel or no download
-opens the setup window, where the player picks their copy (its `REVENGE.EXE`,
-any file in its folder, or the archive it came in). The copy goes into their
-own folder and is played from there. `chr --status` and `chr --setup` answer the launcher (the kit's
+problem with it is shown first), or the player picks their copy in the setup
+window (its `REVENGE.EXE`, any file in its folder, or the archive it came in). A copy already unpacked in a folder is played where it
+is; an archive is unpacked into the game folder's `install/` (the family
+folder, re-setup-kit's DESIGN.md). `chr --status` and `chr --setup` answer the launcher (the kit's
 contract, game id `chr`); `chr --help` lists the start options.
 
 While the game runs, Shift + Alt + F1 (Cmd + Shift + F1 on a Mac), or the

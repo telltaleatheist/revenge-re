@@ -4,8 +4,42 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
-## Unreleased
+## 1.1.0 - 2026-11-29
 
+- The family folder (re-setup-kit's DESIGN.md, "Where a game lives"). The
+  Setup installs for this user by default into
+  `%LOCALAPPDATA%\Programs\BattleTech\Revenge Rebuild`, or for every user
+  into `%ProgramFiles%\BattleTech\Revenge Rebuild`; an earlier install keeps
+  its scope, and an interactive run moves the old default
+  (`{autopf}\Revenge Rebuild`) by its record. The family root is recorded in
+  `battletech-root.txt`.
+- The original's files go into the game folder's `install/`
+  (`rekit::game_location`); the copy 1.0.x set up in the player's folder is
+  moved there once, while it is the one in use. A player's own unpacked copy,
+  found or picked, is read where it is and never copied; an archive is still
+  unpacked into the game folder.
+- The original's save carried: a `SAVEGAME.DAT` in the game files in use (not
+  the blank one 1.00 ships) is copied into the player's folder when it has
+  none, verified, never over a save and never removed from the copy
+  (`setup::carry_save`, docs/upgrade-audit.md gap 1).
+- A copy missing a file the game opens is incomplete and never played: the
+  setup opens on it with PLAY hidden.
+- CHANGE restarts through `--setup --then-play`: the setup screen, then the
+  copy chosen; a cancel just ends.
+- Setup: one copy per AppId (a run in the other scope is refused while one is
+  there), `battletech-root.txt` read as UTF-8, folder paths and the record's
+  lines compared and trimmed per character (no ANSI code page), the
+  uninstaller's question about `install\` (default No), and no folder left
+  holding only the marks.
+- A loose Mac app in an Applications folder moves into
+  `/Applications/BattleTech/Revenge Rebuild` at a player's plain start only,
+  never for `--setup`, `--hidden` or the launcher's asks.
+- A unit whose tactical target is the map-cell slot (a destroyed wall or
+  building it was firing on) heads for the last rolling barrage's cell, as the
+  original does (2D1B:10E1-112B, finding 14); the port took the route.
+- An AppImage only when this program runs from it, never through an `APPIMAGE`
+  inherited from the launcher.
+- re-setup-kit 57e17c8.
 - A copy of the game found on this computer at the first start is set up at
   once, as the notes always said, instead of being shown with INSTALL to
   press. The game searched first itself and handed its find to the setup to
