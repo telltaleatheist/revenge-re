@@ -416,7 +416,7 @@ def check_first_run(executable, game):
         snaps = (out / "snaps.txt").read_text(encoding="utf-8").split() if (out / "snaps.txt").is_file() else []
         imported = (saves / "story" / "import.json").is_file()
         chosen = same_path(remembered_folder(saves), game) and not (saves / "install").exists() and \
-            not (resources_of(executable) / "install").exists()
+            nothing_set_up(resources_of(executable) / "install")
         if result.returncode != 0 or snaps != ["first_wait"] or not (out / "done.txt").is_file() or not imported or not chosen:
             tail = (result.stdout + result.stderr).splitlines()[-10:]
             log = saves / "revenge.log"
@@ -465,7 +465,7 @@ def check_found_first_run(executable, game):
         at = [line[len(prefix):].strip() for line in log.splitlines() if line.startswith(prefix)]
         found_it = bool(at) and Path(at[0]).resolve() == copy.resolve()
         chosen = same_path(remembered_folder(saves), copy) and not (saves / "install").exists() and \
-            not (program.parent / "install").exists()
+            nothing_set_up(program.parent / "install")
         imported = (saves / "story" / "import.json").is_file()
         confirm = "setup: screen confirm:" in log
         if result.returncode != 0 or snaps != ["first_wait"] or not found_it or confirm or not chosen or not imported:
@@ -512,6 +512,12 @@ def check_moved_install(executable, game):
                                f"snaps {snaps}:\n" + "\n".join(log.splitlines()[-15:]))
     print("The earlier copy in the player's folder moved once into the package folder's install/, setup.txt pointed "
           "there, the folder marked, and the game reached its first input wait")
+
+
+def nothing_set_up(install):
+    """No game files in `install`: it isn't there, or it is empty, as the Windows Setup makes it beside the program
+    (installer.iss [Dirs]) for the game to fill."""
+    return not install.exists() or (install.is_dir() and not any(install.iterdir()))
 
 
 def remembered_folder(saves):
