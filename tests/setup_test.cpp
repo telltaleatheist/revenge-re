@@ -104,6 +104,12 @@ void game_free(const fs::path &work)
     check(r.missing == std::vector<std::string>{ "A.DAT" } && r.effects == std::vector<std::string>{ "can't start" },
         "files: one missing, and what that does");
     check(setup::files_note(r).find("Missing: A.DAT.") != std::string::npos, "files: the note names it");
+    // Missing is never played (check_install), so the words never say to go on.
+    check(setup::files_note(r).find("It can't be played without them: choose another copy.") != std::string::npos &&
+              setup::files_note(r).find("You can continue") == std::string::npos,
+        "files: a file missing: it can't be played, no \"continue\" (" + setup::files_note(r) + ")");
+    check(setup::files_pick_note(r) == "A.DAT missing, B.MUS different: can't start. It can't be played without them.",
+        "files: beside INSTALL, the same (" + setup::files_pick_note(r) + ")");
     check(setup::files_status_note(r).rfind("Missing, damaged or different: ", 0) == 0, "files: the status's line");
     check(!setup::check_folder((work / "nowhere").string(), files, {}).unchecked.empty(), "files: no folder, not checked");
     check(!setup::game_files().empty() && setup::known_damage().empty(), "files: the table, and no known damage");
