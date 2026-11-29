@@ -1219,6 +1219,13 @@ if(CHR_BUILD_SDL)
                 --jukebox $<TARGET_FILE:revenge_jukebox> --soundfont ${CHR_SOUNDFONT}
                 --out ${CMAKE_BINARY_DIR}/jukebox-test --only SUSP1)
         set_tests_properties(audio.music_jukebox PROPERTIES SKIP_RETURN_CODE 77)
+        # The original soundtrack (tools/music/render_music.py): every song, 44.1 kHz, to its own end with a short
+        # fade, as long as the song (needs REVENGE_GAME).
+        add_test(NAME audio.render_music
+            COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_music_test.py
+                --jukebox $<TARGET_FILE:revenge_jukebox> --soundfont ${CHR_SOUNDFONT}
+                --work ${CMAKE_BINARY_DIR}/render-music-test)
+        set_tests_properties(audio.render_music PROPERTIES SKIP_RETURN_CODE 77)
     endif()
 
     if(BUILD_TESTING)

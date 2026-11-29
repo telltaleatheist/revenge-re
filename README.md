@@ -82,6 +82,12 @@ fetch`), or set `REVENGE_SOUNDFONT_SOURCE` to a copy of
 song through the game's own sequencer and Roland driver (the build's
 `revenge_jukebox`) to WAV files, with a sheet for judging
 `data/music/instruments.json`; nothing is played aloud.
+`tools/music/render_music.py` renders the original soundtrack the same way for
+listening outside the game: one 16-bit stereo 44.1 kHz WAV per song
+(`title.wav` for TITLE.MUS, and so on), from its start to its own end with a
+short fade, and `songs.tsv` (file, the game's file, seconds). It reads your
+own game folder, and the files go where `--out` says, never into the
+repository; the `audio.render_music` test checks it.
 
 Run the asset-independent build and tests:
 

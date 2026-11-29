@@ -5,12 +5,13 @@
 // Nothing is played aloud. For listening to data/music/instruments.json
 // (tools/music/listening.py writes the sheet).
 //
-//     revenge_jukebox INSTRUMENTS.json SUBSET.sf2 GAME_DIR OUT_DIR [SONG ...]
+//     revenge_jukebox [--rate HZ] INSTRUMENTS.json SUBSET.sf2 GAME_DIR OUT_DIR [SONG ...]
 //
 // Each .MUS in GAME_DIR (any case; or only the SONGs named, without .MUS)
 // starts from the MT-32 as it powers on, as if it were the first song the
 // game played, and runs until the sequence ends and 3 s more ring out, or 300
-// s. Out: OUT_DIR/SONG.wav (48 kHz, 16-bit stereo), and on stdout a JSON line
+// s. Out: OUT_DIR/SONG.wav (16-bit stereo at --rate, 48 kHz by default: the
+// music renders at that rate itself, nothing is resampled), and on stdout a JSON line
 // a song: its file, length, peak and RMS, and the timbres (and rhythm
 // timbres) a note sounded with, each with the program or key the table gives
 // it and the soundfont's name for that program.
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -47,7 +49,7 @@ using revenge::audio::Music;
 namespace
 {
 
-constexpr uint32_t kRate = 48000;
+uint32_t g_rate = 48000;
 constexpr uint64_t kSecond = 1000000000;
 constexpr uint64_t kDriverPeriod = kSecond * 0x400 / 0x1234DE;
 constexpr uint64_t kSequencePeriod = kSecond * 60 / 0x1110;
@@ -98,8 +100,8 @@ void WavHeader(std::ofstream &out, uint64_t frames)
     PutWord(out, 16, 4);
     PutWord(out, 1, 2);
     PutWord(out, 2, 2);
-    PutWord(out, kRate, 4);
-    PutWord(out, kRate * 4, 4);
+    PutWord(out, g_rate, 4);
+    PutWord(out, g_rate * 4, 4);
     PutWord(out, 4, 2);
     PutWord(out, 16, 2);
     out.write("data", 4);
@@ -135,7 +137,7 @@ std::string Play(Music &music, const InstrumentTable &table, const std::string &
             JukeboxGame_SequenceTick();
             nextSequence += kSequencePeriod;
         }
-        const uint64_t due = now * kRate / kSecond;
+        const uint64_t due = now * g_rate / kSecond;
         while (frames < due)
         {
             const uint32_t count = static_cast<uint32_t>(std::min<uint64_t>(due - frames, kBlock));
@@ -162,7 +164,7 @@ std::string Play(Music &music, const InstrumentTable &table, const std::string &
     const double rms = frames == 0 ? 0 : std::sqrt(squares / static_cast<double>(frames * 2));
     char numbers[160];
     std::snprintf(numbers, sizeof(numbers), "\"seconds\": %.1f, \"peak\": %.3f, \"rms_dbfs\": %.1f, \"cut\": %s",
-        static_cast<double>(frames) / kRate, peak, rms > 0 ? 20 * std::log10(rms) : -120.0,
+        static_cast<double>(frames) / g_rate, peak, rms > 0 ? 20 * std::log10(rms) : -120.0,
         cut ? "true" : "false");
     std::string line = "{\"song\": " + Quoted(name) + ", \"file\": " + Quoted(name + ".wav") + ", " + numbers;
     line += ", \"timbres\": [";
@@ -193,11 +195,26 @@ std::string Play(Music &music, const InstrumentTable &table, const std::string &
 
 int main(int argc, char **argv)
 {
-    if (argc < 5)
+    int first = 1;
+    if (argc > 2 && std::string(argv[1]) == "--rate")
     {
-        std::fputs("usage: revenge_jukebox INSTRUMENTS.json SUBSET.sf2 GAME_DIR OUT_DIR [SONG ...]\n", stderr);
+        char *end = nullptr;
+        const unsigned long rate = std::strtoul(argv[2], &end, 10);
+        if (*end || rate < 8000 || rate > 192000)
+        {
+            std::fprintf(stderr, "revenge_jukebox: --rate %s is not a rate from 8000 to 192000\n", argv[2]);
+            return 2;
+        }
+        g_rate = static_cast<uint32_t>(rate);
+        first = 3;
+    }
+    if (argc - first < 4)
+    {
+        std::fputs("usage: revenge_jukebox [--rate HZ] INSTRUMENTS.json SUBSET.sf2 GAME_DIR OUT_DIR [SONG ...]\n", stderr);
         return 2;
     }
+    argv += first - 1;
+    argc -= first - 1;
     try
     {
         const InstrumentTable table = revenge::audio::ParseInstrumentTable(Read(argv[1]));
@@ -223,7 +240,7 @@ int main(int argc, char **argv)
 
         static Music music;
         std::string error;
-        if (!music.load(soundfont.data(), soundfont.size(), table, kRate, error))
+        if (!music.load(soundfont.data(), soundfont.size(), table, g_rate, error))
             throw std::runtime_error(std::string(argv[2]) + ": " + error);
         g_music = &music;
         JukeboxGame_Begin(Sink);
