@@ -52,6 +52,26 @@ std::string user_folder();
 // <user folder>/install: where the setup puts the game's files unless the player picks another folder.
 std::string default_install(const std::string &user);
 
+// The DOS game's own save in the game files in use, SAVEGAME.DAT (any case on disk), carried into the player's folder
+// when that has none and it isn't the blank one 1.00 ships (kBlankSaveSha256). The game reads the player's folder's
+// copy first (src/SDL/game_paths.h), so play is the same, and the save no longer lives only in a copy that a repick,
+// a launcher's setup or the uninstaller may take away. Written beside as SAVEGAME.DAT.part, its SHA-256 checked, then
+// renamed into place; never over a save already there, never removed from the game files.
+inline constexpr const char *kSaveName = "SAVEGAME.DAT";
+inline constexpr const char *kBlankSaveSha256 = "454ce46a86f154fa154e856f9d49f47fa5adc8653faec58ea08a8e220fb38d89";
+struct CarriedSave
+{
+    enum Kind
+    {
+        kNothing,  // no save there, the blank one, or the same folder
+        kCopied,   // `from` copied into the player's folder
+        kKept,     // the player's folder has its own, a different one: both stay
+        kFailed    // `why`; the copy's is still where it was
+    } kind = kNothing;
+    std::string from, why;
+};
+CarriedSave carry_save(const std::string &game, const std::string &user);
+
 // REVENGE.EXE's edition by its bytes: "1.00" (256,411 bytes, docs/SUPPORTED_VERSIONS.md), "" when not a known one.
 std::string edition(const std::vector<uint8_t> &bytes);
 

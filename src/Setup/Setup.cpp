@@ -232,6 +232,61 @@ std::string default_install(const std::string &user)
     return user.empty() ? "" : (fs::path(user).lexically_normal() / "install").lexically_normal().string();
 }
 
+namespace
+{
+// `name` in `dir` in whatever case it is spelled on disk, a regular file; empty when none.
+fs::path file_named(const std::string &dir, const std::string &name)
+{
+    std::error_code ec;
+    const std::string want = lower(name);
+    for (fs::directory_iterator it(fs::path(dir), ec), end; !ec && it != end; it.increment(ec))
+        if (lower(it->path().filename().string()) == want && it->is_regular_file(ec)) return it->path();
+    return {};
+}
+
+CarriedSave failed(CarriedSave out, const fs::path &part, const std::string &why)
+{
+    std::error_code ec;
+    fs::remove(part, ec);
+    out.kind = CarriedSave::kFailed;
+    out.why = why;
+    return out;
+}
+}  // namespace
+
+CarriedSave carry_save(const std::string &game, const std::string &user)
+{
+    CarriedSave out;
+    if (!is_dir(game) || user.empty() || same_folder(game, user)) return out;
+    const fs::path from = file_named(game, kSaveName);
+    std::error_code ec;
+    if (from.empty() || fs::file_size(from, ec) > kProgramLimit || ec) return out;
+    const std::string sha = rekit::sha256_file_hex(from.string());
+    if (sha.empty() || sha == kBlankSaveSha256) return out;
+    out.from = from.string();
+    const fs::path mine = file_named(user, kSaveName);
+    if (!mine.empty())
+    {
+        if (rekit::sha256_file_hex(mine.string()) != sha) out.kind = CarriedSave::kKept;
+        return out;
+    }
+    fs::create_directories(fs::path(user), ec);
+    const fs::path to = fs::path(user) / kSaveName, part = fs::path(user) / (std::string(kSaveName) + ".part");
+    fs::remove(part, ec);
+    if (!fs::copy_file(from, part, fs::copy_options::none, ec)) return failed(out, part, ec.message());
+    if (rekit::sha256_file_hex(part.string()) != sha) return failed(out, part, "the copy's bytes differ");
+    if (!file_named(user, kSaveName).empty())
+    {  // made meanwhile, by another start: that one stays
+        fs::remove(part, ec);
+        out.kind = CarriedSave::kKept;
+        return out;
+    }
+    fs::rename(part, to, ec);
+    if (ec) return failed(out, part, ec.message());
+    out.kind = CarriedSave::kCopied;
+    return out;
+}
+
 std::string edition(const std::vector<uint8_t> &bytes)
 {
     if (bytes.size() != kRevenge100Size) return "";
