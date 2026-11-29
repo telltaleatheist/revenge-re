@@ -52,6 +52,12 @@ std::vector<std::string> SetupHost_Stay();
  * the original's files. The player's folder's install/ when there is no game folder (a development build, a folder
  * holding other files, one this user can't write); why is logged once. */
 std::string SetupHost_GameInstall(const std::string &user);
+/* Whether a start may move a loose Mac app into its game folder (rekit::sdl::move_loose_mac_app_at_start): only a
+ * player's plain start, no words at all (`argc` 1), and a player at it (not `unattended`: the trace harness, an
+ * offscreen or dummy video driver). The restart through `open` takes no arguments, so a --setup, CHANGE (--setup
+ * --then-play), --hidden or folder start would lose what it was started for, and a run no player is at never moves
+ * anything. */
+bool SetupHost_MovesLooseApp(int argc, bool unattended);
 
 
 #endif

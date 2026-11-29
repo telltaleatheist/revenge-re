@@ -717,6 +717,11 @@ std::string SetupHost_GameInstall(const std::string &user)
     return (l / "install").string();
 }
 
+bool SetupHost_MovesLooseApp(int argc, bool unattended)
+{
+    return argc == 1 && !unattended;
+}
+
 std::string SetupHost_LogFile()
 {
     return play_log;
@@ -735,9 +740,10 @@ try
     if (args.size() == 1 && args[0] == "--status") return print_status();
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "-h")) return usage(stdout, name), 0;
     // A Mac app run from directly in /Applications or ~/Applications: moved into its game folder in the family folder
-    // and started again from there, once (the kit's DESIGN.md, Existing installs). Never for the launcher's asks above.
-    if (rekit::sdl::move_loose_mac_app_at_start(setup::kFolderKey, setup::kFolderName, [](const std::string &line)
-            { std::fprintf(stderr, "setup: %s\n", line.c_str()); }))
+    // and started again from there, once (the kit's DESIGN.md, Existing installs). Only a player's plain start
+    // (SetupHost_MovesLooseApp).
+    if (SetupHost_MovesLooseApp(argc, unattended()) && rekit::sdl::move_loose_mac_app_at_start(setup::kFolderKey, setup::kFolderName, [](const std::string &line)
+                                                           { std::fprintf(stderr, "setup: %s\n", line.c_str()); }))
         return 0;
     // --setup --then-play: the in-game menu's CHANGE. The setup screen whatever is found, then the game on the copy
     // chosen; a cancel there just ends.

@@ -224,6 +224,17 @@ void download(const fs::path &work, const char *game)
 
 }  // namespace
 
+// Only a player's plain start moves a loose Mac app: no words (a --setup, CHANGE, --hidden or folder start keeps
+// them), and a player at it.
+void loose_app_moves()
+{
+    check(SetupHost_MovesLooseApp(1, false), "a plain start with a player at it may move a loose app");
+    check(!SetupHost_MovesLooseApp(2, false), "a start with a word (--setup, --hidden, a folder) never moves it");
+    check(!SetupHost_MovesLooseApp(3, false), "the menu's CHANGE (--setup --then-play) never moves it");
+    check(!SetupHost_MovesLooseApp(1, true), "a start no player is at (the harness, a dummy driver) never moves it");
+    check(!SetupHost_MovesLooseApp(0, false), "a start with no program name never moves it");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2)
@@ -236,6 +247,7 @@ int main(int argc, char **argv)
     fs::remove_all(work, ec);
     fs::create_directories(work);
     recipe(work);
+    loose_app_moves();
 #if REKIT_HAVE_LIBARCHIVE
     const char *game = std::getenv("REVENGE_GAME");
     download(work, game && *game ? game : nullptr);
