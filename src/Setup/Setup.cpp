@@ -261,20 +261,20 @@ CarriedSave carry_save(const std::string &game, const std::string &user)
     const fs::path from = file_named(game, kSaveName);
     std::error_code ec;
     if (from.empty() || fs::file_size(from, ec) > kProgramLimit || ec) return out;
-    const std::string sha = rekit::sha256_file_hex(from.string());
+    const std::string sha = rekit::sha256_path_hex(from);
     if (sha.empty() || sha == kBlankSaveSha256) return out;
     out.from = from.string();
     const fs::path mine = file_named(user, kSaveName);
     if (!mine.empty())
     {
-        if (rekit::sha256_file_hex(mine.string()) != sha) out.kind = CarriedSave::kKept;
+        if (rekit::sha256_path_hex(mine) != sha) out.kind = CarriedSave::kKept;
         return out;
     }
     fs::create_directories(fs::path(user), ec);
     const fs::path to = fs::path(user) / kSaveName, part = fs::path(user) / (std::string(kSaveName) + ".part");
     fs::remove(part, ec);
     if (!fs::copy_file(from, part, fs::copy_options::none, ec)) return failed(out, part, ec.message());
-    if (rekit::sha256_file_hex(part.string()) != sha) return failed(out, part, "the copy's bytes differ");
+    if (rekit::sha256_path_hex(part) != sha) return failed(out, part, "the copy's bytes differ");
     if (!file_named(user, kSaveName).empty())
     {  // made meanwhile, by another start: that one stays
         fs::remove(part, ec);

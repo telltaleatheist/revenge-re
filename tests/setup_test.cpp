@@ -159,6 +159,21 @@ std::string bytes_of(const fs::path &p)
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
+// The player's folder under an account name outside ASCII (Zoë, 日本): the carry checks its copy by
+// the path itself (rekit::sha256_path_hex), so it works wherever the folder is.
+void carried_unicode(const fs::path &work)
+{
+    const fs::path base = work / fs::path(u8"Zo\u00eb \u65e5\u672c"), game = base / "game", user = base / "user";
+    const auto utf8 = [](const fs::path &p) {
+        const auto u = p.u8string();
+        return std::string(u.begin(), u.end());
+    };
+    write(game / "SAVEGAME.DAT", std::string(25024, '\0'));
+    const setup::CarriedSave c = setup::carry_save(utf8(game), utf8(user));
+    check(c.kind == setup::CarriedSave::kCopied && bytes_of(user / "SAVEGAME.DAT") == bytes_of(game / "SAVEGAME.DAT"),
+        "carry: into a player's folder named with \u00e9 and \u65e5\u672c, its copy checked");
+}
+
 // setup::carry_save on stand-in bytes: the original's save carried into the player's folder, never over one there,
 // never the blank one, the game files never changed.
 void carried(const fs::path &work)
@@ -206,6 +221,7 @@ int main(int argc, char **argv)
     fs::create_directories(work);
     game_free(work);
     carried(work);
+    carried_unicode(work);
     const char *game = std::getenv("REVENGE_GAME");
     if (game && *game)
     {
