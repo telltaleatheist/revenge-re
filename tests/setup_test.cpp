@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -106,7 +107,7 @@ void game_free(const fs::path &work)
     check(setup::files_note(r).find("Missing: A.DAT.") != std::string::npos, "files: the note names it");
     // Missing is never played (check_install), so the words never say to go on.
     check(setup::files_note(r).find("It can't be played without them: choose another copy.") != std::string::npos &&
-              setup::files_note(r).find("You can continue") == std::string::npos,
+            setup::files_note(r).find("You can continue") == std::string::npos,
         "files: a file missing: it can't be played, no \"continue\" (" + setup::files_note(r) + ")");
     check(setup::files_pick_note(r) == "A.DAT missing, B.MUS different: can't start. It can't be played without them.",
         "files: beside INSTALL, the same (" + setup::files_pick_note(r) + ")");
@@ -152,6 +153,44 @@ void with_game(const fs::path &work, const fs::path &game)
     check(setup::status("", user.string(), "", "9.9.9").state == rekit::Status::kIncomplete, "status: incomplete");
 }
 
+std::string bytes_of(const fs::path &p)
+{
+    std::ifstream in(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+// setup::carry_save on stand-in bytes: the original's save carried into the player's folder, never over one there,
+// never the blank one, the game files never changed.
+void carried(const fs::path &work)
+{
+    const fs::path game = work / "carry" / "game", user = work / "carry" / "user";
+    using K = setup::CarriedSave;
+    check(setup::carry_save(game.string(), user.string()).kind == K::kNothing, "carry: no game folder, nothing");
+    write(game / "REVENGE.EXE", "x");
+    check(setup::carry_save(game.string(), user.string()).kind == K::kNothing && !fs::exists(user),
+        "carry: no save in the copy, nothing made");
+    write(game / "SAVEGAME.DAT", std::string(25024, '\0'));  // not the blank one's bytes: a played stand-in
+    const std::string played = bytes_of(game / "SAVEGAME.DAT");
+    const K first = setup::carry_save(game.string(), user.string());
+    check(first.kind == K::kCopied && bytes_of(user / "SAVEGAME.DAT") == played, "carry: the save copied, byte for byte");
+    check(bytes_of(game / "SAVEGAME.DAT") == played && tree(user) == std::vector<std::string>{ "SAVEGAME.DAT" },
+        "carry: the copy's left as it was, no .part left");
+    check(setup::carry_save(game.string(), user.string()).kind == K::kNothing, "carry: the same save again, nothing");
+    write(user / "SAVEGAME.DAT", "the player's own, played in the rebuild");
+    const K kept = setup::carry_save(game.string(), user.string());
+    check(kept.kind == K::kKept && bytes_of(user / "SAVEGAME.DAT") == "the player's own, played in the rebuild",
+        "carry: never over the player's save");
+    fs::remove(user / "SAVEGAME.DAT");
+    fs::rename(game / "SAVEGAME.DAT", game / "savegame.dat");
+    check(setup::carry_save(game.string(), user.string()).kind == K::kCopied && fs::exists(user / "SAVEGAME.DAT"),
+        "carry: any case in the copy");
+    fs::remove(user / "SAVEGAME.DAT");
+    write(user / "savegame.dat", "lower-case, the player's");
+    check(setup::carry_save(game.string(), user.string()).kind == K::kKept && bytes_of(user / "savegame.dat") == "lower-case, the player's",
+        "carry: any case in the player's folder");
+    check(setup::carry_save(user.string(), user.string()).kind == K::kNothing, "carry: the player's folder itself, nothing");
+}
+
 }  // namespace
 
 int main(int argc, char **argv)
@@ -166,8 +205,15 @@ int main(int argc, char **argv)
     fs::remove_all(work, ec);
     fs::create_directories(work);
     game_free(work);
+    carried(work);
     const char *game = std::getenv("REVENGE_GAME");
-    if (game && *game) with_game(work, game);
+    if (game && *game)
+    {
+        with_game(work, game);
+        check(setup::carry_save(game, (work / "carry" / "blank").string()).kind == setup::CarriedSave::kNothing &&
+                !fs::exists(work / "carry" / "blank"),
+            "carry: the blank save 1.00 ships is not carried");
+    }
     else std::printf("skipped: the copy's checks (no REVENGE_GAME)\n");
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;

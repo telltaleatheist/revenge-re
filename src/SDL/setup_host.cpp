@@ -507,6 +507,20 @@ void move_old_install(const std::string &user)
         std::fprintf(stderr, "setup: couldn't save the game folder in %s\n", setup::kSetupFile);
 }
 
+// The original's own save in the game files `game`, carried into the player's folder (setup::carry_save): at every
+// start, before this start's setup can replace a copy, and again for a copy picked at it.
+void carry_save(const std::string &game, const std::string &user)
+{
+    const setup::CarriedSave c = setup::carry_save(game, user);
+    if (c.kind == setup::CarriedSave::kCopied)
+        std::fprintf(stderr, "setup: the original's save %s copied into %s (left there as it was)\n", c.from.c_str(), user.c_str());
+    else if (c.kind == setup::CarriedSave::kKept)
+        std::fprintf(stderr, "setup: the original's save %s stays there; the game plays yours in %s\n", c.from.c_str(), user.c_str());
+    else if (c.kind == setup::CarriedSave::kFailed)
+        std::fprintf(stderr, "setup: the original's save %s could not be copied into %s (%s); tried again next start\n",
+            c.from.c_str(), user.c_str(), c.why.c_str());
+}
+
 void keep_folder(const std::string &user, const std::string &dir)
 {
     settle_game_folder(dir);
@@ -767,9 +781,13 @@ try
         watch_for_play();
         return -1;
     }
-    move_old_install(setup::user_folder());
+    const std::string user = setup::user_folder();
+    move_old_install(user);
+    const std::string in_use = setup::remembered_folder(user);
+    carry_save(in_use.empty() ? SetupHost_GameInstall(user) : in_use, user);
     std::string folder;
     const int ready = resolve_game(setup_only || then_play, &folder);
+    if (ready == rekit::kSetupReady) carry_save(folder, user);
     if (setup_only) return ready;
     if (ready != rekit::kSetupReady) return ready == rekit::kSetupCancelled ? 0 : 1;  // the player's own cancel ends quietly
     SDLHost_SetAssetDirectory(folder.c_str());  // the start's own folder (src/SDL/host_config.cpp)

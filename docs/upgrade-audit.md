@@ -38,15 +38,20 @@ copies `settings.txt` and `SAVEGAME.DAT` first.
 
 ## 3. Gaps
 
-1. **The original's own files in a copy the setup made (open, fix after the reset).** A DOS folder the setup copied
-   into `install/` brings its `SAVEGAME.DAT`. That save is played on through the read-through, but until the player
-   saves once in the Rebuild it exists only in `install/`. A GAME FILES repick, a launcher's setup or the
-   uninstaller's "also remove the copy" then takes it away. The fix (planned, as mw1r's):
-   `setup::carry_player_files` copies `SAVEGAME.DAT`, `MEDIA.CFG` and `SCRIPT.CFG` from a copy carrying
-   `revenge-install.txt` into the player's folder when it has none: written beside, its SHA-256 checked, renamed into
-   place, never over a file there, never removed from the copy, a log line each. It runs before the old-install move,
-   after resolve, and before a served setup. Play is unchanged: the save folder's copy already wins every read. Never
-   for a player's own copy, which is read in place and never changed.
+1. **The original's save in a copy the setup made (fixed).** A DOS folder the setup copied into `install/` brings
+   its `SAVEGAME.DAT`. That save is played on through the read-through, but until the player saves once in the
+   Rebuild it lives only in `install/`. A GAME FILES repick, a launcher's setup or the uninstaller's "also remove the
+   copy" then takes it away. From 1.1.0, `setup::carry_save` (src/Setup/Setup.h) copies it into the player's folder:
+   - at every start, from the copy in use, before that start's setup can replace a copy, and again for a copy picked
+     at that start;
+   - only when the player's folder has no `SAVEGAME.DAT` (any case), and never the blank one 1.00 ships (25,024
+     bytes, nearly all zero): carrying that would hide a played save in a copy picked later;
+   - written beside as `SAVEGAME.DAT.part`, its SHA-256 checked, then renamed into place;
+   - never removed from the copy, which stays as it was;
+   - a log line when copied, when the copy's own differs from the player's (both kept), or when it failed (tried
+     again at the next start).
+   Play is unchanged: the save folder's copy already won every read. `MEDIA.CFG` and `SCRIPT.CFG` (the original's
+   sound and script settings) are not carried: the game never writes them, and they stay with the copy they describe.
 2. **A Mac app left beside a dragged-in new one (open, kit).** As mw1r's gap 2.
 3. **Checked, no gap:** an update or reinstall never writes the stock `SAVEGAME.DAT` over a save. The save folder's
    copy wins every read, the game never writes into a copy, and a new setup goes only into a new folder or replaces
@@ -61,10 +66,20 @@ copies `settings.txt` and `SAVEGAME.DAT` first.
 3. The update's backup: done; both files the game writes.
 4. Old defaults: done; `RemoveOldCopy` by record, one AppId.
 5. Player-placed files: done; their own copy is read in place, and `REVENGE.CFG` stays.
-6. The DOS saves: gap 1.
+6. The DOS saves: found and fixed (gap 1). An update, a reinstall or a repick never writes the stock file over a
+   save: the game never writes into a copy. But a repick, a launcher's setup or the uninstaller can take away a copy
+   holding the original's save; it is now carried first.
 
 ## 4. Tests
 
-- After the reset: `carry_player_files` on stand-ins (copied, kept yours, unmarked copy left, nothing removed), plus
-  a break.
+- `setup.recipe` (tests/setup_test.cpp, `carried`), on stand-in bytes:
+  - a save copied byte for byte, the copy's left as it was, no `.part` left;
+  - the same save again: nothing;
+  - never over the player's own save, in any case on disk;
+  - any case in the copy;
+  - no game folder, no save, or the player's folder itself: nothing;
+  - with `REVENGE_GAME`, the 1990 copy's blank save is not carried.
+- Breaks: writing over the player's save fails 3 checks; carrying the blank one fails 1.
+- The real program: a `--setup` start whose remembered copy (our mark, the 1990 files linked, a played save from
+  stage 5) carries the save byte for byte with its log line; a second start does nothing.
 - At the gate: each kind's upgrade from 1.0.3 with a real save.
