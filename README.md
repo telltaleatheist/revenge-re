@@ -152,10 +152,11 @@ The game plays as the original did. On top of it:
 ## Packages and the setup
 
 `tools/build_package.py` builds the packages the BattleTech launcher installs:
-`CHR-Rebuild-<tag>-win64.zip` (and an installer, `-Setup.exe`),
-`CHR-Rebuild-<tag>-mac.dmg` (universal, macOS 12 or later),
-`CHR-Rebuild-<tag>-x86_64.AppImage` and `CHR-Rebuild-<tag>-linux-x86_64.tar.gz`,
-released as `chr-vX.Y.Z` with one `SHA256SUMS` over them. Each holds the program, `chr`, our `data/` and the
+`Revenge-vX.Y.Z-win64.zip` (and an installer, `Revenge-Setup-vX.Y.Z.exe`),
+`Revenge-vX.Y.Z-mac.dmg` (universal, macOS 12 or later),
+`Revenge-vX.Y.Z-x86_64.AppImage` and `Revenge-vX.Y.Z-linux-x86_64.tar.gz`,
+released as `chr-vX.Y.Z` with one `SHA256SUMS` over them, and each also under
+the name released copies ask for (`CHR-Rebuild-chr-vX.Y.Z-...`). Each holds the program, `chr`, our `data/` and the
 notices, and none of the game; its smoke test starts the packaged program,
 headless, and checks the setup and a first run.
 [docs/RELEASING.md](docs/RELEASING.md) has the recipe.

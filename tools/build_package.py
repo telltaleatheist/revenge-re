@@ -4,12 +4,15 @@
     build_package.py --smoke PACKAGE_DIR [--game GAME_DIR] [--arch x86_64|arm64]
 
 LABEL is a release's tag (chr-vX.Y.Z, made only from that tag, whose X.Y.Z is VERSION's) or any other name for a
-test build. On Windows it makes CHR-Rebuild-LABEL-win64.zip (and with --installer the Inno Setup installer,
-CHR-Rebuild-LABEL-Setup.exe); on a Mac the universal app and CHR-Rebuild-LABEL-mac.dmg (macOS 12 and later), signed
-and notarized through re-setup-kit's tools/macos/sign_notarize.sh, or signed ad hoc with RE_ALLOW_UNSIGNED=1 for a
-build not for release; on Linux CHR-Rebuild-LABEL-linux-x86_64.tar.gz and CHR-Rebuild-LABEL-x86_64.AppImage (with
+test build. The files are named Revenge-v<X.Y.Z>-<platform> and Revenge-Setup-v<X.Y.Z>.exe for a release's tag
+(Revenge-LABEL-<platform> and Revenge-Setup-LABEL.exe for any other label). On Windows it makes Revenge-v<X.Y.Z>-win64.zip
+(and with --installer the Inno Setup installer, Revenge-Setup-v<X.Y.Z>.exe); on a Mac the universal app and
+Revenge-v<X.Y.Z>-mac.dmg (macOS 12 and later), with its flat old-name image CHR-Rebuild-LABEL-mac.dmg, signed and
+notarized through re-setup-kit's tools/macos/sign_notarize.sh, or signed ad hoc with RE_ALLOW_UNSIGNED=1 for a build
+not for release; on Linux Revenge-v<X.Y.Z>-linux-x86_64.tar.gz and Revenge-v<X.Y.Z>-x86_64.AppImage (with
 --appimage-tools, the folder tools/deps/get_appimage_tools.sh fills). Each gets a .sha256 beside it;
-tools/package/sums.py writes the release's SHA256SUMS over them all.
+tools/package/old_names.py adds the old names released copies ask for, and tools/package/sums.py writes the release's
+SHA256SUMS over them all.
 
 A package holds the program (chr), our data/ (rules, layout, the new campaign, the speaker's notes, the music and its
 soundfont, which the build cuts), the read-me and the notices; never a file of the original game. The smoke test runs
@@ -39,7 +42,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "package"))
 import background_app  # noqa: E402
 import served_setup  # noqa: E402
 
-STEM = "CHR-Rebuild"
+# The release's files (the kit's DESIGN.md, Release file names): Revenge-v<X.Y.Z>-<platform> and
+# Revenge-Setup-v<X.Y.Z>.exe. Every release up to 1.1.1 was CHR-Rebuild-<tag>-<platform>, and released copies ask their
+# update for that exact name: tools/package/old_names.py puts byte copies under those names in each release, and the
+# Mac's old-name image is its own flat one (package_mac).
+STEM = "Revenge"
+OLD_STEM = "CHR-Rebuild"
 APP_NAME = "Revenge Rebuild"
 PROGRAM = "chr"  # the shipped program (the build's target stays Revenge, which the tools and traces run)
 BUNDLE_ID = "io.github.revengere.chr"  # its own, so it never replaces another game's settings
@@ -107,6 +115,29 @@ def platform_name():
 def release_tag(label):
     """The tag stamped in the program for the launcher (src/Setup/BuildTag.cpp): the label when it is a release's, else ""."""
     return label if re.fullmatch(r"chr-v\d+\.\d+\.\d+", label, re.ASCII) else ""
+
+
+def program_version(label):
+    """A release tag's X.Y.Z (chr-v1.2.0 -> 1.2.0), else the label."""
+    found = re.fullmatch(r"chr-v(\d+\.\d+\.\d+)", label, re.ASCII)
+    return found.group(1) if found else label
+
+
+def file_stem(label):
+    """Revenge-v1.2.0 for the release tag chr-v1.2.0, Revenge-<label> for any other build."""
+    version = program_version(label)
+    return f"{STEM}-v{version}" if version != label else f"{STEM}-{label}"
+
+
+def setup_stem(label):
+    """The Setup's name without .exe: Revenge-Setup-v1.2.0 for chr-v1.2.0, Revenge-Setup-<label> for any other build."""
+    version = program_version(label)
+    return f"{STEM}-Setup-v{version}" if version != label else f"{STEM}-Setup-{label}"
+
+
+def old_name(label, suffix):
+    """The name every release up to 1.1.1 used: CHR-Rebuild-<label>-<suffix> (suffix "mac.dmg", "Setup.exe", ...)."""
+    return f"{OLD_STEM}-{label}-{suffix}"
 
 
 def project_version(root):
@@ -690,12 +721,12 @@ def find_iscc():
 
 
 def windows_installer(root, stage, output, label):
-    """CHR-Rebuild-<label>-Setup.exe from the staged folder (tools/package/installer.iss)."""
-    stem = f"{STEM}-{label}"
+    """Revenge-Setup-v<X.Y.Z>.exe (setup_stem) from the staged folder (tools/package/installer.iss)."""
+    stem = setup_stem(label)
     iscc = find_iscc()
     run(iscc, "/Qp", f"/DAppVersion={project_version(root)}", f"/DDist={stage.resolve()}", f"/DStem={stem}",
         f"/O{output.resolve()}", root / "tools/package/installer.iss")
-    setup = output / f"{stem}-Setup.exe"
+    setup = output / f"{stem}.exe"
     if not setup.is_file():
         raise RuntimeError(f"Inno Setup made no {setup.name}")
     write_digest(setup)
@@ -703,7 +734,7 @@ def windows_installer(root, stage, output, label):
 
 
 def package_windows(root, build, output, label, game, installer):
-    name = f"{STEM}-{label}-win64"
+    name = f"{file_stem(label)}-win64"
     stage = output / name
     if stage.exists():
         shutil.rmtree(stage)
@@ -817,8 +848,8 @@ def unpack_tarball(archive, into):
 
 
 def package_linux(root, build, output, label, game, tools):
-    """CHR-Rebuild-<label>-linux-x86_64.tar.gz: chr with data/, the read-me and the notices beside it (the zip's
-    layout), smoke-tested from the unpacked archive; then CHR-Rebuild-<label>-x86_64.AppImage from the same folder:
+    """Revenge-v<X.Y.Z>-linux-x86_64.tar.gz: chr with data/, the read-me and the notices beside it (the zip's
+    layout), smoke-tested from the unpacked archive; then Revenge-v<X.Y.Z>-x86_64.AppImage from the same folder:
     usr/bin/chr with data/ beside it (SDL_GetBasePath), the notices in usr/share/doc (the runtime's in
     licenses/appimage-runtime), any library by linuxdeploy."""
     if not tools:
@@ -827,7 +858,7 @@ def package_linux(root, build, output, label, game, tools):
     check_appimage_tools(tools)
     binary = configure_and_build(root, build, label)
     check_stamp(binary, label)
-    name = f"{STEM}-{label}-linux-x86_64"
+    name = f"{file_stem(label)}-linux-x86_64"
     stage = output / name
     if stage.exists():
         shutil.rmtree(stage)
@@ -874,7 +905,7 @@ def package_linux(root, build, output, label, game, tools):
     check_runtime_notice(root, doc / "licenses")
     shutil.copy2(stage / KIT_SETTINGS, appdir / KIT_SETTINGS)
     write_record(root, appdir)
-    image = output / f"{STEM}-{label}-x86_64.AppImage"
+    image = output / f"{file_stem(label)}-x86_64.AppImage"
     run(tools / "appimagetool-x86_64.AppImage", "--runtime-file", tools / "runtime-x86_64", appdir, image, env=env)
     result = subprocess.run([str(image.resolve()), "--help"], capture_output=True, text=True, timeout=60, env=env)
     if result.returncode != 0 or f"Usage: {PROGRAM}" not in result.stdout:
@@ -921,8 +952,25 @@ def mac_plist(root, minos):
                                         "owners. Needs your own copy of the game (1990)."}
 
 
+def stage_dmg(stage, app, readme, folder):
+    """A disk image's folder: the game's folder `folder` holding only the app, or with folder None the app itself at
+    the top (flat: the old-name image, which released copies' updates read). The Applications link and the read-me
+    beside it. Returns the app's path in it."""
+    if stage.is_dir():
+        shutil.rmtree(stage)
+    elif stage.exists():
+        stage.unlink()
+    stage.mkdir()
+    holder = stage / folder if folder else stage
+    holder.mkdir(exist_ok=True)
+    run("ditto", app, holder / app.name)
+    (stage / "Applications").symlink_to("/Applications")
+    shutil.copy2(readme, stage / "Read me.txt")
+    return holder / app.name
+
+
 def package_mac(root, build, output, label, game):
-    """Revenge Rebuild.app and CHR-Rebuild-<label>-mac.dmg: the program in Contents/MacOS (SDL and the archive libraries
+    """Revenge Rebuild.app, Revenge-v<X.Y.Z>-mac.dmg and its flat old-name image CHR-Rebuild-<label>-mac.dmg: the program in Contents/MacOS (SDL and the archive libraries
     linked in, universal), data/, the read-me and the notices in Contents/Resources (SDL_GetBasePath). Signed and
     notarized by the kit's sign_notarize.sh, or ad hoc for a build not for release (RE_ALLOW_UNSIGNED=1)."""
     mode = mac_signing()  # refused before anything is built when it couldn't be notarized
@@ -954,28 +1002,29 @@ def package_mac(root, build, output, label, game):
     smoke(exe, game)
     notarize_app(root, app)  # stapled before the image is made of it
 
-    dmg = output / f"{STEM}-{label}-mac.dmg"
-    dmg_stage = output / "dmg"
-    for old in (dmg_stage, dmg):
-        if old.is_dir():
-            shutil.rmtree(old)
-        elif old.exists():
-            old.unlink()
-    dmg_stage.mkdir()
-    run("ditto", app, dmg_stage / app.name)
-    (dmg_stage / "Applications").symlink_to("/Applications")
-    shutil.copy2(resources / "README.txt", dmg_stage / "Read me.txt")
-    check_paths(root, dmg_stage, root, build)
-    check_notices(dmg_stage / app.name / "Contents/Resources/licenses")
-    check_record(dmg_stage / app.name / "Contents/Resources")
-    check_kit_settings(dmg_stage / app.name / "Contents/Resources")
-    # Made from the folder, never mounted on the screen.
-    run("hdiutil", "create", "-volname", APP_NAME, "-srcfolder", dmg_stage, "-ov", "-format", "UDZO", dmg,
-        stdout=subprocess.DEVNULL)
-    shutil.rmtree(dmg_stage)
-    notarize_dmg(root, dmg, app)
-    write_digest(dmg)
-    print(f"App: {app}\nDMG: {dmg} ({mode})")
+    dmg = output / f"{file_stem(label)}-mac.dmg"
+    # Released copies (up to 1.1.1) update from CHR-Rebuild-<tag>-mac.dmg, and those before 1.1.0 take only an .app at
+    # its root: that image stays flat, its own image of the same signed app, never a byte copy of the new one.
+    flat = output / old_name(label, "mac.dmg")
+    # The new image: "Revenge Rebuild/" holding only the app (the folder dragged to Applications is the game's), the
+    # Applications link and the read-me beside it.
+    for image, stage_name, folder in ((dmg, "dmg", APP_NAME), (flat, "dmg-flat", None)):
+        dmg_stage = output / stage_name
+        if image.exists():
+            image.unlink()
+        staged = stage_dmg(dmg_stage, app, resources / "README.txt", folder)
+        check_paths(root, dmg_stage, root, build)
+        check_notices(staged / "Contents/Resources/licenses")
+        check_record(staged / "Contents/Resources")
+        check_kit_settings(staged / "Contents/Resources")
+        # Made from the folder, never mounted on the screen.
+        run("hdiutil", "create", "-volname", APP_NAME, "-srcfolder", dmg_stage, "-ov", "-format", "UDZO", image,
+            stdout=subprocess.DEVNULL)
+        shutil.rmtree(dmg_stage)
+    for image in (dmg, flat):
+        notarize_dmg(root, image, app)  # stapling changes the dmg: its digest comes after
+        write_digest(image)
+    print(f"App: {app}\nDMG: {dmg}\nDMG (old name, flat): {flat} ({mode})")
     return dmg
 
 

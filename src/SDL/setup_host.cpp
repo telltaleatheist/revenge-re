@@ -57,9 +57,25 @@ fs::path utf8_path(const std::string &s)
     return fs::path(std::u8string(s.begin(), s.end()));
 }
 
-std::string with_tag(const char *pattern)
+// The release's file an install of this kind updates from (tools/build_package.py names them; the kit's DESIGN.md,
+// Release file names): Revenge-v<X.Y.Z>-<platform>, Revenge-Setup-v<X.Y.Z>.exe. The signed catalog's "files" win over
+// these.
+std::string release_file(rekit::InstallKind kind)
 {
-    return std::string("CHR-Rebuild-{tag}-") + pattern;
+    using K = rekit::InstallKind;
+    switch (kind)
+    {
+    case K::kWindowsSetupUser:
+    case K::kWindowsSetupMachine: return "Revenge-Setup-v{version}.exe";
+    case K::kMacApp: return "Revenge-v{version}-mac.dmg";
+    case K::kAppImage: return "Revenge-v{version}-x86_64.AppImage";
+#if defined(_WIN32)
+    case K::kFolder: return "Revenge-v{version}-win64.zip";
+#else
+    case K::kFolder: return "Revenge-v{version}-linux-x86_64.tar.gz";
+#endif
+    default: return "";
+    }
 }
 
 std::string program_dir()
@@ -680,27 +696,28 @@ rekit::InstallKind SetupHost_InstallKind(std::string *file)
         return rekit::InstallKind::kDevelopment;
 #if defined(__APPLE__)
     if (self.generic_string().find(".app/Contents/MacOS/") != std::string::npos)
-        return *file = with_tag("mac.dmg"), rekit::InstallKind::kMacApp;
+        return *file = release_file(rekit::InstallKind::kMacApp), rekit::InstallKind::kMacApp;
     return rekit::InstallKind::kUnknown;
 #elif defined(_WIN32)
     // Inno Setup's uninstaller beside the program: the Setup's install, for this user when it is in this user's own
     // programs folder (%LOCALAPPDATA%\Programs, the Setup's choice "only for me"), else for every user.
     if (fs::is_regular_file(dir / "unins000.exe", ec))
     {
-        *file = with_tag("Setup.exe");
         const std::string local = env("LOCALAPPDATA");
         const fs::path mine = local.empty() ? fs::path() : utf8_path(local) / "Programs";
         const std::string at = dir.lexically_normal().generic_string(), base = mine.lexically_normal().generic_string();
         const bool own = !base.empty() && at.size() > base.size() && _strnicmp(at.c_str(), base.c_str(), base.size()) == 0;
-        return own ? rekit::InstallKind::kWindowsSetupUser : rekit::InstallKind::kWindowsSetupMachine;
+        const rekit::InstallKind kind = own ? rekit::InstallKind::kWindowsSetupUser : rekit::InstallKind::kWindowsSetupMachine;
+        *file = release_file(kind);
+        return kind;
     }
-    return *file = with_tag("win64.zip"), rekit::InstallKind::kFolder;
+    return *file = release_file(rekit::InstallKind::kFolder), rekit::InstallKind::kFolder;
 #else
     // An AppImage only when this program runs from it: rekit::self_path() is $APPIMAGE only under its mount ($APPDIR).
     // A copy the launcher's AppImage starts inherits the launcher's APPIMAGE, and is still the folder it is in.
     if (const std::string appimage = env("APPIMAGE"); !appimage.empty() && self.string() == appimage)
-        return *file = with_tag("x86_64.AppImage"), rekit::InstallKind::kAppImage;
-    return *file = with_tag("linux-x86_64.tar.gz"), rekit::InstallKind::kFolder;
+        return *file = release_file(rekit::InstallKind::kAppImage), rekit::InstallKind::kAppImage;
+    return *file = release_file(rekit::InstallKind::kFolder), rekit::InstallKind::kFolder;
 #endif
 }
 

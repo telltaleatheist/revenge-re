@@ -117,17 +117,34 @@ A release is tagged `chr-vX.Y.Z`, whose X.Y.Z is `VERSION`'s. The label below
 is that tag, or any other name for a test build (put `test` in it, so it is
 never taken for a release). Packaging with a release's label is refused
 unless the tree is a git checkout at that tag with nothing changed, added or
-missing (ignored files don't count). These names are in the launcher's
-catalog; they change only with the launcher's.
+missing (ignored files don't count). A release's files are named
+`Revenge-vX.Y.Z-<platform>` and `Revenge-Setup-vX.Y.Z.exe`; a test build's
+carry its label in place of `vX.Y.Z` (`Revenge-LABEL-<platform>`,
+`Revenge-Setup-LABEL.exe`).
 
 | Platform | Made on | Files |
 |---|---|---|
-| Windows x64 | Windows, MSVC | `CHR-Rebuild-<label>-win64.zip`, and with `--installer` `CHR-Rebuild-<label>-Setup.exe` |
-| macOS | a Mac | `CHR-Rebuild-<label>-mac.dmg` (`Revenge Rebuild.app`; a release's signed with a Developer ID and notarized, a test build's ad hoc), universal (x86_64 and arm64), macOS 12 and later |
-| Linux x86-64 | Linux or WSL | `CHR-Rebuild-<label>-linux-x86_64.tar.gz` and `CHR-Rebuild-<label>-x86_64.AppImage` (the launcher's) |
+| Windows x64 | Windows, MSVC | `Revenge-vX.Y.Z-win64.zip`, and with `--installer` `Revenge-Setup-vX.Y.Z.exe` |
+| macOS | a Mac | `Revenge-vX.Y.Z-mac.dmg`: a `Revenge Rebuild` folder holding `Revenge Rebuild.app` (the folder dragged to Applications is the game's), and the flat old-name image `CHR-Rebuild-<label>-mac.dmg` (Old names). A release's are signed with a Developer ID and notarized, a test build's ad hoc; universal (x86_64 and arm64), macOS 12 and later |
+| Linux x86-64 | Linux or WSL | `Revenge-vX.Y.Z-linux-x86_64.tar.gz` and `Revenge-vX.Y.Z-x86_64.AppImage` (the launcher's) |
 
-Each file gets a `.sha256` beside it. A release's assets are the five files
-and one `SHA256SUMS` over them all (`tools/package/sums.py`).
+Each file gets a `.sha256` beside it. A release's assets are the five files,
+their old names, and one `SHA256SUMS` over them all (`tools/package/sums.py`).
+
+**Old names.** Every release up to 1.1.1 was `CHR-Rebuild-chr-vX.Y.Z-<platform>`
+(`-win64.zip`, `-Setup.exe`, `-mac.dmg`, `-x86_64.AppImage`,
+`-linux-x86_64.tar.gz`), and each of those copies asks its update for that
+exact name until the signed catalog's `chr` entry names the new ones in
+`files` (copies from 1.1.0 read it; `assets` keeps the old names, which
+released launchers read). So every release also carries its files under the
+old names: `tools/package/old_names.py FOLDER` makes byte copies before
+`sums.py`, and `old_names.py --check FOLDER` after it fails unless every new
+name has its old one, both in `SHA256SUMS`. The Mac's is no byte copy: a copy
+before 1.1.0 takes only an .app at the image's root, so `build_package.py`
+makes `CHR-Rebuild-<label>-mac.dmg` as its own flat image of the same signed
+app, notarized too. The catalog's `files` line goes up only once a release
+carrying the new names is live. A row of `old_names.py`'s list goes when the
+download counts show its old name is no longer fetched.
 
     python3 -I tools/build_package.py --label LABEL [--game GAME] [--installer] [--appimage-tools DIR]
 
@@ -159,7 +176,7 @@ and one `SHA256SUMS` over them all (`tools/package/sums.py`).
   `RE_ALLOW_UNSIGNED=1` says the build is not for release; then it is signed
   ad hoc and the read-me says how to open it the first time. The dmg is made
   from a folder with `hdiutil create`; nothing is mounted.
-- **Linux**: the tarball holds one folder, `CHR-Rebuild-<label>-linux-x86_64`,
+- **Linux**: the tarball holds one folder, `Revenge-vX.Y.Z-linux-x86_64`,
   laid out as the Windows zip: `chr` with `data/`, the read-me and the
   notices beside it. The program must load only the system's libraries
   (`readelf -d`: the C and C++ runtimes, nothing of ours), since none ship
@@ -261,10 +278,13 @@ step stops the release.
    setup included, and the first run with a copy
    found on this computer (set up at once, no confirm), none skipped. The dmg must also pass
    `spctl -a -vv -t install` and `xcrun stapler validate`.
-4. Put the five packages in one empty folder, check each against its
-   `.sha256`, then write the one list:
+4. Put the packages (the five and the Mac's old-name image) in one empty
+   folder, check each against its `.sha256`, then make the old names' copies,
+   write the one list and check both names:
 
+       python3 -I tools/package/old_names.py FOLDER
        python3 -I tools/package/sums.py FOLDER
+       python3 -I tools/package/old_names.py --check FOLDER
 
 5. Check each package by hand on its system: SDL starting, the setup, the
    campaign, a battle and its return, input, music and sound. The scripted
@@ -275,7 +295,7 @@ step stops the release.
 7. Publish, with the release notes as the text:
 
        gh release create chr-vX.Y.Z --verify-tag --title "Revenge Rebuild X.Y.Z" \
-         --notes-file NOTES <the five packages> SHA256SUMS
+         --notes-file NOTES <the ten files> SHA256SUMS
 
    Not a draft and not a prerelease: the launcher takes only a published, full
    release, and installs nothing without the package's line in `SHA256SUMS`.

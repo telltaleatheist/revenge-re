@@ -39,6 +39,113 @@ class Names(unittest.TestCase):
                 build_package.package(ROOT, Path("build"), Path("dist"), "../x")
             build.assert_not_called()
 
+    def test_release_names(self):
+        for label, stem, setup, old in (("chr-v1.2.0", "Revenge-v1.2.0", "Revenge-Setup-v1.2.0", "CHR-Rebuild-chr-v1.2.0-mac.dmg"),
+                                        ("1.2.0-test.436522e", "Revenge-1.2.0-test.436522e", "Revenge-Setup-1.2.0-test.436522e",
+                                         "CHR-Rebuild-1.2.0-test.436522e-mac.dmg")):
+            self.assertEqual((build_package.file_stem(label), build_package.setup_stem(label),
+                              build_package.old_name(label, "mac.dmg")), (stem, setup, old))
+
+    def test_the_program_asks_its_update_for_the_names_packaging_makes(self):
+        # src/SDL/setup_host.cpp's release_file, each kind's pattern with {version} as the release's X.Y.Z.
+        source = (ROOT / "src/SDL/setup_host.cpp").read_text(encoding="utf-8")
+        body = source[source.index("std::string release_file(rekit::InstallKind kind)"):]
+        body = body[:body.index("\n}\n")]
+        asked = {p.replace("{version}", "1.2.0") for p in re.findall(r'return "([^"]+)";', body)}
+        stem = build_package.file_stem("chr-v1.2.0")
+        made = {build_package.setup_stem("chr-v1.2.0") + ".exe", f"{stem}-mac.dmg", f"{stem}-x86_64.AppImage",
+                f"{stem}-win64.zip", f"{stem}-linux-x86_64.tar.gz"}
+        self.assertEqual(asked - {""}, made)
+        # Every way the program finds its install asks release_file, never a name of its own.
+        chooser = source[source.index("rekit::InstallKind SetupHost_InstallKind(std::string *file)"):]
+        chooser = chooser[:chooser.index("\n}\n")]
+        self.assertEqual(re.findall(r'\*file = (?!release_file\()', chooser), [])
+        self.assertEqual(len(re.findall(r'\*file = release_file\(', chooser)), 5)
+        self.assertEqual(re.findall(r'"(?:Revenge|CHR-Rebuild)-[^"]*"', source.replace(body, "")), [])
+
+    def test_the_setup_is_named_by_setup_stem(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "VERSION").write_text("1.2.0\n")
+            setup = output / "Revenge-Setup-v1.2.0.exe"
+            with patch.object(build_package, "find_iscc", return_value="iscc"), \
+                    patch.object(build_package, "run", side_effect=lambda *args: setup.write_bytes(b"setup")) as iscc:
+                build_package.windows_installer(output, output / "stage", output, "chr-v1.2.0")
+            self.assertIn("/DStem=Revenge-Setup-v1.2.0", iscc.call_args[0])
+            self.assertTrue(Path(str(setup) + ".sha256").is_file())
+        iss = (ROOT / "tools/package/installer.iss").read_text(encoding="utf-8")
+        self.assertIn("OutputBaseFilename={#Stem}\n", iss)
+        self.assertIn('#define Stem "Revenge-Setup-v" + AppVersion', iss)
+
+
+class MacImages(unittest.TestCase):
+    """The disk images' folders: the new name's holds the game's folder, the old name's the app at its top."""
+
+    def stage(self, folder):
+        directory = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, directory)
+        app = directory / "Revenge Rebuild.app"
+        (app / "Contents/MacOS").mkdir(parents=True)
+        (app / "Contents/MacOS/chr").write_bytes(b"chr")
+        readme = directory / "README.txt"
+        readme.write_text("r")
+        copy = lambda tool, source, target: shutil.copytree(source, target)  # ditto's copy, without ditto
+        with patch.object(build_package, "run", side_effect=copy):
+            staged = build_package.stage_dmg(directory / "dmg", app, readme, folder)
+        top = sorted(p.name for p in (directory / "dmg").iterdir())
+        return directory / "dmg", staged, top
+
+    def test_the_new_image_holds_the_games_folder(self):
+        stage, staged, top = self.stage(build_package.APP_NAME)
+        self.assertEqual(top, ["Applications", "Read me.txt", "Revenge Rebuild"])
+        self.assertEqual(staged, stage / "Revenge Rebuild/Revenge Rebuild.app")
+        self.assertEqual([p.name for p in (stage / "Revenge Rebuild").iterdir()], ["Revenge Rebuild.app"])
+        self.assertTrue((staged / "Contents/MacOS/chr").is_file())
+        self.assertEqual(os.readlink(stage / "Applications"), "/Applications")
+
+    def test_the_old_name_image_is_flat(self):
+        stage, staged, top = self.stage(None)
+        self.assertEqual(top, ["Applications", "Read me.txt", "Revenge Rebuild.app"])
+        self.assertEqual(staged, stage / "Revenge Rebuild.app")
+
+
+class OldNames(unittest.TestCase):
+    """tools/package/old_names.py and sums.py on a folder of their own."""
+    tools = Path(__file__).resolve().parent / "package"
+
+    def tool(self, name, folder, *flags):
+        return subprocess.run([sys.executable, "-I", str(self.tools / name), *flags, str(folder)], capture_output=True, text=True)
+
+    def test_old_names_copies_every_file_but_the_image_and_checks_them_after_the_sums(self):
+        new = ["Revenge-v1.2.0-win64.zip", "Revenge-Setup-v1.2.0.exe", "Revenge-v1.2.0-x86_64.AppImage",
+               "Revenge-v1.2.0-linux-x86_64.tar.gz", "Revenge-v1.2.0-mac.dmg"]
+        old = ["CHR-Rebuild-chr-v1.2.0-win64.zip", "CHR-Rebuild-chr-v1.2.0-Setup.exe", "CHR-Rebuild-chr-v1.2.0-x86_64.AppImage",
+               "CHR-Rebuild-chr-v1.2.0-linux-x86_64.tar.gz"]
+        flat = "CHR-Rebuild-chr-v1.2.0-mac.dmg"
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for n in new:
+                (folder / n).write_bytes(n.encode())
+            # The old-name image is build_package.py's own: without it, no copies are made.
+            self.assertNotEqual(self.tool("old_names.py", folder).returncode, 0)
+            (folder / flat).write_bytes(b"the flat image")
+            made = self.tool("old_names.py", folder)
+            self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+            for n, o in zip(new, old):
+                self.assertEqual((folder / o).read_bytes(), (folder / n).read_bytes())
+            self.assertEqual((folder / flat).read_bytes(), b"the flat image")
+            self.assertEqual(self.tool("old_names.py", folder, "--check").returncode, 1)  # no SHA256SUMS yet
+            sums = self.tool("sums.py", folder)
+            self.assertEqual(sums.returncode, 0, sums.stderr)
+            self.assertEqual(len((folder / "SHA256SUMS").read_text().splitlines()), 10)
+            checked = self.tool("old_names.py", folder, "--check")
+            self.assertEqual(checked.returncode, 0, checked.stdout)
+            # Broken: a copy that differs, then one that is gone.
+            (folder / old[0]).write_bytes(b"other")
+            self.assertIn("differs", self.tool("old_names.py", folder, "--check").stdout)
+            (folder / old[0]).unlink()
+            self.assertIn(f"{old[0]} is missing", self.tool("old_names.py", folder, "--check").stdout)
+
 
 @unittest.skipIf(os.name == "nt", "The kit's signer is a bash script, for a Mac")
 class MacSigning(unittest.TestCase):
@@ -79,7 +186,7 @@ class SigningHooks(unittest.TestCase):
 
     def test_the_kit_alone_signs_and_notarizes_and_never_sees_the_identity(self):
         root = Path("repo")
-        app, dmg = root / "dist/Revenge Rebuild.app", root / "dist/CHR-Rebuild-x-mac.dmg"
+        app, dmg = root / "dist/Revenge Rebuild.app", root / "dist/Revenge-x-mac.dmg"
         with signing_env(RE_SIGN_IDENTITY="made-up", RE_NOTARY_PROFILE="made-up-profile"), \
                 patch.object(build_package, "run") as run:
             build_package.sign_app(root, app)
@@ -120,7 +227,7 @@ class LinuxTarball(unittest.TestCase):
 
     def test_the_tarball_unpacks_to_its_folder_with_the_program_runnable(self):
         with tempfile.TemporaryDirectory() as directory:
-            stage = Path(directory) / "CHR-Rebuild-x-linux-x86_64"
+            stage = Path(directory) / "Revenge-x-linux-x86_64"
             for name, data in (("chr", b"#!/bin/sh\n"), ("data/rules/x.json", b"{}"), ("licenses/project/a", b"a"),
                                ("README.txt", b"r")):
                 (stage / name).parent.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,7 @@
 ; The Windows installer for players: Inno Setup (jrsoftware.org, free), built
 ; by tools/build_package.py --installer from the package folder it has just
 ; staged:
-;   iscc /DAppVersion=<version> /DDist=<package folder> /DStem=<file stem> /O<out dir> tools\package\installer.iss
+;   iscc /DAppVersion=<version> /DDist=<package folder> /DStem=<Setup's name, no .exe> /O<out dir> tools\package\installer.iss
 ; It installs for this user by default into the BattleTech family folder,
 ; %LOCALAPPDATA%\Programs\BattleTech\Revenge Rebuild (or where the other
 ; games are, battletech-root.txt), with a Start-menu shortcut (a desktop one
@@ -20,7 +20,7 @@
   #error Give /DDist=<the package folder> (build_package.py does).
 #endif
 #ifndef Stem
-  #define Stem "CHR-Rebuild-" + AppVersion
+  #define Stem "Revenge-Setup-v" + AppVersion
 #endif
 
 [Setup]
@@ -54,7 +54,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=revenge.ico
 UninstallDisplayIcon={app}\chr.exe
 UninstallDisplayName=Revenge Rebuild
-OutputBaseFilename={#Stem}-Setup
+; The Setup's file name without .exe: Revenge-Setup-v<version> (build_package.py's setup_stem).
+OutputBaseFilename={#Stem}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
