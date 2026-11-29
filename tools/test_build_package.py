@@ -172,7 +172,8 @@ Dynamic section at offset 0x1 contains 30 entries:
 
 
 def smoke_checks():
-    return patch.multiple(build_package, check_usage=DEFAULT, check_served_setup=DEFAULT, check_first_run=DEFAULT)
+    return patch.multiple(build_package, check_usage=DEFAULT, check_served_setup=DEFAULT, check_first_run=DEFAULT,
+                          check_found_first_run=DEFAULT)
 
 
 @unittest.skipIf(os.name == "nt", "A Mac app's layout")
