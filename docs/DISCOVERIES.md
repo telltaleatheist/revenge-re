@@ -110,6 +110,16 @@ page on what the original does.
   won at 10:49) is the no-Crusaders branch, which the port also plays as the
   original does.
 
+- **A unit that has destroyed the map cell it fired on heads for the last
+  barrage's cell.** A unit ordered to fire on a map cell (a wall, a
+  building) goes for that cell while it fires on it. Once the cell is
+  destroyed it keeps the cell as its target, and the game then reads where
+  to go from the byte after the units' positions (2D1B:10E1-112B): the cell
+  the last rolling barrage was called on, or the map's top-left corner when
+  none has been called since the game was loaded. So the unit walks off
+  towards that cell until it is given a new order or an enemy. Kept;
+  `tools/trace/README.md` (finding 14).
+
 ## Port bugs the comparison found
 
 Not the original's: places where the port's code differed from it, fixed so
@@ -121,3 +131,6 @@ evidence (What the comparison found).
 - **A Move order blanked the leader's route** (finding 13). The route the
   game keeps while an order is chosen was copied the wrong way round, so the
   lance's followers were sent towards the map's corner.
+- **A unit that had destroyed its map cell walked its route** (finding 14).
+  The port sent it along its route where the original sends it for the last
+  barrage's cell (above), so stage 10 went another way from 11:00:03.

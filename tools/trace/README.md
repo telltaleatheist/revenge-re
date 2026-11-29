@@ -481,3 +481,18 @@ What the comparison found in the port, and how each was fixed:
     they walked towards the map's corner: in stage 8 the two Pegasi drove
     west where the original's hold. `SavedTacticalRoute` is now that last
     record. No earlier script's state moved, only the two objects' hashes.
+14. **A map-cell target sent its unit along its route.** A unit's movement
+    (2D1B:10E1-112B) heads for its target's cell, read as
+    ScenarioUnitMapX/Y[target] (DS:8562, DS:857B) for any target but none
+    (FFh), and only with none follows its route; a unit firing on its map
+    cell (target 18h, mode 2) heads for that cell, UnitTargetMapX/Y. Slot 18h
+    is the byte after each 24-byte array, DS:857A and DS:8593: the cell the
+    last rolling barrage was called on (the port's DropShipMapX/Y; written
+    only by that command, at image offset 1B779h, and not saved, so 0 after
+    a load). The port took the route for slot 18h. In stage 10, unit 3's
+    target order on guard 14 lands a cell off, on 46,91, an order on the
+    cell; once that cell was destroyed the unit walked its route where the
+    original's went for 0,0, no barrage having been called (11:00:03: 46,88
+    against 45,89), and every step after differed. `TacticalTargetMapX/Y` (Tactical/CombatInternal.h) reads the
+    slot as the original does, for the movement and the fire direction
+    (Weapons.cpp, which read it already). No earlier script's state moved.

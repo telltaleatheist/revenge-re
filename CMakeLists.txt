@@ -660,6 +660,14 @@ if(BUILD_TESTING)
     foreach(mode off minute walking seen target restart)
         add_test(NAME tactical.lance_pursuit_${mode} COMMAND test_lance_pursuit ${mode})
     endforeach()
+    # Where a unit with a target heads, the map-cell slot's cell (tools/trace/README.md, finding 14).
+    add_executable(test_movement_target
+        tests/test_movement_target.cpp
+        tests/fake_backend.cpp)
+    target_include_directories(test_movement_target PRIVATE src/SDL tests)
+    target_link_libraries(test_movement_target PRIVATE chr_original_runtime)
+    chr_strict(test_movement_target)
+    add_test(NAME tactical.movement_target COMMAND test_movement_target)
     add_executable(test_restart_pilots
         tests/test_restart_pilots.cpp
         tests/fake_backend.cpp)

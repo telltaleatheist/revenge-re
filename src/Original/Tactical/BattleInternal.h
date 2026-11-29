@@ -137,6 +137,8 @@ void RedrawTacticalViewport(void);
 void DrawTacticalCursorOutline(uint16_t color);
 void DrawSelectedUnitStatusPanel(void);
 void AdvanceUnitTacticalMovement(uint16_t unitIndex);
+// Where a unit with a target or a formation heads (2D1B:10E1-112B): FALSE with the cell, TRUE for its route.
+uint16_t TacticalMovementDestination(uint16_t unitIndex, uint16_t *destinationX, uint16_t *destinationY);
 void ScrollTacticalViewportToCursor(void);
 void HandleTacticalInput(uint16_t inputAction);
 uint16_t HasActiveLanceFollowers(uint16_t unitIndex);

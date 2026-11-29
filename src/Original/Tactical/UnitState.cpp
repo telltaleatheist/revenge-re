@@ -912,6 +912,32 @@ static void ApplyLancePursuitUpgrade(void)
     quietSince = -1;
 }
 
+// 2D1B:10E1-112B, in AdvanceUnitTacticalMovement: where a unit with a target or a formation heads. A unit firing on its
+// map cell in seek-and-destroy heads for that cell (UnitTargetMapX/Y); else the target's cell for ANY target but none,
+// the map-cell slot (18h) too. That slot reads the byte after the unit arrays (TacticalTargetMapX/Y: the cell the last
+// rolling barrage was called on, 0 until one is), not this unit's own map-cell target: a unit whose map-cell target was
+// destroyed (its attack target cleared, its tactical target still 18h) heads there. The original's behaviour, kept
+// (docs/DISCOVERIES.md, a unit that has destroyed the map cell it fired on; tools/trace/README.md finding 14). With no
+// target, TRUE: the route.
+uint16_t TacticalMovementDestination(uint16_t unitIndex, uint16_t *destinationX, uint16_t *destinationY)
+{
+    if (UnitAttackTarget[unitIndex] == TACTICAL_TARGET_MAP_CELL &&
+        UnitTacticalOrderMode[unitIndex] == TACTICAL_ORDER_SEEK_AND_DESTROY)
+    {
+        *destinationX = UnitTargetMapX[unitIndex];
+        *destinationY = UnitTargetMapY[unitIndex];
+        return FALSE;
+    }
+    if (UnitTacticalTarget[unitIndex] != TACTICAL_TARGET_NONE)
+    {
+        uint16_t targetIndex = (uint8_t) UnitTacticalTarget[unitIndex];
+        *destinationX = TacticalTargetMapX(targetIndex);
+        *destinationY = TacticalTargetMapY(targetIndex);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 // 2D1B:0F1F: void AdvanceUnitTacticalMovement(word16 unitIndex)
 // Derive this tick's movement eligibility, choose target/route/formation or
 // withdrawal coordinates, face an observable target, and attempt one map step.
@@ -1000,29 +1026,7 @@ void AdvanceUnitTacticalMovement(uint16_t unitIndex)
             UnitTacticalTarget[unitIndex] != TACTICAL_TARGET_NONE) ||
         UnitLanceFormationState[unitIndex] != 0x00)
     {
-        useRoute = FALSE;
-        if (UnitAttackTarget[unitIndex] == TACTICAL_TARGET_MAP_CELL &&
-            UnitTacticalOrderMode[unitIndex] ==
-                TACTICAL_ORDER_SEEK_AND_DESTROY)
-        {
-            destinationX = UnitTargetMapX[unitIndex];
-            destinationY = UnitTargetMapY[unitIndex];
-        }
-        else if (UnitTacticalTarget[unitIndex] != TACTICAL_TARGET_NONE)
-        {
-            // 2D1B:10E1-112B: the target's cell for ANY target but none, the map-cell slot (18h) too. That slot
-            // reads the byte after the unit arrays (TacticalTargetMapX/Y: the rolling barrage's start cell, 0 until
-            // one is called), not this unit's own map-cell target: a unit whose map-cell target was destroyed (its
-            // attack target cleared, its tactical target still 18h) heads there. The original's behaviour, kept
-            // (docs/DISCOVERIES.md, a map-cell target's unit heads for the barrage's cell).
-            uint16_t targetIndex = (uint8_t) UnitTacticalTarget[unitIndex];
-            destinationX = TacticalTargetMapX(targetIndex);
-            destinationY = TacticalTargetMapY(targetIndex);
-        }
-        else
-        {
-            useRoute = TRUE;
-        }
+        useRoute = TacticalMovementDestination(unitIndex, &destinationX, &destinationY);
 
         if (UnitAttackTarget[unitIndex] == TACTICAL_TARGET_MAP_CELL &&
             UnitTacticalOrderMode[unitIndex] !=

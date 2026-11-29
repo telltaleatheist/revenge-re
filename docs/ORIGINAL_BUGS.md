@@ -5,7 +5,8 @@ by assembly or the original runtime is preserved by default, even when it is
 undesirable by modern standards.
 
 A change to original behavior is acceptable only when required for host safety,
-interoperability or access to a modern platform boundary. Such a change must:
+interoperability or access to a modern platform boundary, or when the bug
+breaks the game (Game-breaking bugs, below). Such a host change must:
 
 - be the smallest practical intervention;
 - remain in `src/SDL` or `src/Support` whenever possible;
@@ -16,6 +17,48 @@ interoperability or access to a modern platform boundary. Such a change must:
 
 Convenience, stylistic preference and speculative design improvement are not
 sufficient reasons to fix an original game bug in the preservation branch.
+
+## Game-breaking bugs
+
+A project decision (2026-11-28): a bug of the original that breaks the game
+is fixed outright, in the game's own code, with no switch. Preservation is
+for play as the original played, not for keeping a game that can't be
+played. Breaking the game means one of:
+
+- a crash or a hang;
+- a battle or a campaign that can't go on, whatever the player does (a
+  soft-lock, an unwinnable or stuck battle);
+- a save lost or corrupted.
+
+Anything less (a misstep the game recovers from, a battle that needs a
+particular order, an enemy that acts oddly) is kept, and may be fixed behind
+a switch (below). When it is unclear whether a bug meets the bar, it is
+written up here and decided before anything changes.
+
+Each such fix:
+
+- names the original procedure's address and what the original does there,
+  at the change, as `FIX (game-breaking)`, and in a row of the table below;
+- has a regression test, and a trace that reaches it, whose header says it
+  diverges from the original there on purpose; the comparison's README
+  says so too, so the difference is never read as a port bug;
+- keeps saves interchangeable with the original's, as the switches do.
+
+None has been fixed so far.
+
+| Bug | What the original does | What the rebuild does | Where |
+| --- | --- | --- | --- |
+
+The quirks kept so far (`DISCOVERIES.md`), weighed against the bar:
+
+| Quirk | Breaks the game? |
+| --- | --- |
+| Stage 7 can wait for ever | Open, to decide: hands-off the battle never ends, but one order (a unit sent at the last enemy) wins it, and `upgrade_lance_pursuit` gives that order. Kept until decided. |
+| Stage 8 is won only after a fight; stage 9 needs the lance taken through one unit at a time | No: each is won by play, the original's way. |
+| After a Restart, every random pilot is pilot 0 | No: weaker pilots, the campaign goes on (`upgrade_restart_pilots`). |
+| Priority list 14; the firepower sum; an enemy without a pilot; timing and heat limits read past their tables | No: computer units that fire or fight worse, nothing stops. |
+| A unit that has destroyed its map cell heads for the last barrage's cell | No: it walks off until it gets an order or an enemy. |
+| The scene files' slips (`tools/trace/README.md`, Scene-data quirks) | No. |
 
 ## Switches
 
