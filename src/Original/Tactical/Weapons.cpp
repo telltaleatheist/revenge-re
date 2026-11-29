@@ -150,8 +150,8 @@ uint16_t ExecuteUnitWeaponAI(uint16_t unitIndex)
     // Preserve the original ground-target quirk: direction classification uses
     // pseudo-slot 18h at the byte immediately after each 24-entry coordinate
     // array rather than UnitTargetMapX/Y, although distance used the latter.
-    uint16_t directionTargetX = targetIndex < TACTICAL_UNIT_COUNT ? ScenarioUnitMapX[targetIndex] : DropShipMapX;
-    uint16_t directionTargetY = targetIndex < TACTICAL_UNIT_COUNT ? ScenarioUnitMapY[targetIndex] : DropShipMapY;
+    uint16_t directionTargetX = TacticalTargetMapX(targetIndex);
+    uint16_t directionTargetY = TacticalTargetMapY(targetIndex);
     int16_t attackDirection = DetermineRelativeAttackDirection(
         ScenarioUnitMapX[unitIndex],
         ScenarioUnitMapY[unitIndex],

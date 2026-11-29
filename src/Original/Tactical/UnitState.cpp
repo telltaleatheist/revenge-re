@@ -1008,12 +1008,16 @@ void AdvanceUnitTacticalMovement(uint16_t unitIndex)
             destinationX = UnitTargetMapX[unitIndex];
             destinationY = UnitTargetMapY[unitIndex];
         }
-        else if (UnitTacticalTarget[unitIndex] >= 0x00 &&
-            UnitTacticalTarget[unitIndex] < TACTICAL_TARGET_MAP_CELL)
+        else if (UnitTacticalTarget[unitIndex] != TACTICAL_TARGET_NONE)
         {
-            uint16_t targetIndex = UnitTacticalTarget[unitIndex];
-            destinationX = ScenarioUnitMapX[targetIndex];
-            destinationY = ScenarioUnitMapY[targetIndex];
+            // 2D1B:10E1-112B: the target's cell for ANY target but none, the map-cell slot (18h) too. That slot
+            // reads the byte after the unit arrays (TacticalTargetMapX/Y: the rolling barrage's start cell, 0 until
+            // one is called), not this unit's own map-cell target: a unit whose map-cell target was destroyed (its
+            // attack target cleared, its tactical target still 18h) heads there. The original's behaviour, kept
+            // (docs/DISCOVERIES.md, a map-cell target's unit heads for the barrage's cell).
+            uint16_t targetIndex = (uint8_t) UnitTacticalTarget[unitIndex];
+            destinationX = TacticalTargetMapX(targetIndex);
+            destinationY = TacticalTargetMapY(targetIndex);
         }
         else
         {

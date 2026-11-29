@@ -7,6 +7,21 @@
 // reconstructed from REVENGE.EXE segment 2D1B.
 
 #include "Data/TacticalUnitData.h"
+#include "Data/TacticalMapData.h"
+
+// A tactical target's map cell as the original reads it: ScenarioUnitMapX/Y[slot] (DS:8562/DS:857B, 24 bytes each)
+// indexed by the target slot. Slot 18h (TACTICAL_TARGET_MAP_CELL) is the byte after each array, DS:857A/DS:8593,
+// which the port holds as DropShipMapX/Y: the rolling barrage's start cell (Commands.cpp writes it with the other
+// fire-support cells; 0 until one is called, and never saved). Not the unit's own map-cell target, UnitTargetMapX/Y.
+// Never for TACTICAL_TARGET_NONE.
+inline uint8_t TacticalTargetMapX(uint16_t slot)
+{
+    return slot < TACTICAL_UNIT_COUNT ? ScenarioUnitMapX[slot] : DropShipMapX;
+}
+inline uint8_t TacticalTargetMapY(uint16_t slot)
+{
+    return slot < TACTICAL_UNIT_COUNT ? ScenarioUnitMapY[slot] : DropShipMapY;
+}
 
 inline constexpr uint8_t TACTICAL_ENGAGEMENT_NONE = 0x00;
 inline constexpr uint8_t TACTICAL_ENGAGEMENT_CLOSE = 0x01;
