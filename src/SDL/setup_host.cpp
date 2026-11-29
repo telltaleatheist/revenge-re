@@ -682,7 +682,10 @@ rekit::InstallKind SetupHost_InstallKind(std::string *file)
     }
     return *file = with_tag("win64.zip"), rekit::InstallKind::kFolder;
 #else
-    if (!env("APPIMAGE").empty()) return *file = with_tag("x86_64.AppImage"), rekit::InstallKind::kAppImage;
+    // An AppImage only when this program runs from it: rekit::self_path() is $APPIMAGE only under its mount ($APPDIR).
+    // A copy the launcher's AppImage starts inherits the launcher's APPIMAGE, and is still the folder it is in.
+    if (const std::string appimage = env("APPIMAGE"); !appimage.empty() && self.string() == appimage)
+        return *file = with_tag("x86_64.AppImage"), rekit::InstallKind::kAppImage;
     return *file = with_tag("linux-x86_64.tar.gz"), rekit::InstallKind::kFolder;
 #endif
 }

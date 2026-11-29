@@ -8,6 +8,7 @@ checked for their words. A release's stamp is in the stamped program only. Every
     status_setup_test.py --program build/Revenge --stamped build/revenge_stamped --work build/status_setup_work
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -105,6 +106,25 @@ def main():
                   sorted(os.listdir(str(place))) == ["Revenge Rebuild.app"] and os.listdir(str(home)) == [] and
                   not (work / "unused").exists(),
                   "--setup %s from an app, no player's folder given: refused, nothing written anywhere (%s)" % (verb[0], ans))
+    # A tarball's copy started by the launcher's AppImage inherits its APPIMAGE and APPDIR: it is still the folder it is
+    # in (its own install/ beside it), never an AppImage, whose game folder is in the family folder and whose update
+    # replaces $APPIMAGE (the launcher's). Only Linux reads them.
+    if a.stamped and sys.platform.startswith("linux"):
+        copy = work / "tarball-copy"
+        copy.mkdir()
+        shutil.copy2(a.stamped, str(copy / "revenge"))
+        digest = hashlib.sha256((copy / "revenge").read_bytes()).hexdigest()
+        (copy / "rebuild-files.sha256").write_text("%s  revenge\n" % digest)
+        launcher = work / "launcher" / "BattleTech-x86_64.AppImage"
+        launcher.parent.mkdir()
+        launcher.write_text("the launcher")
+        (work / "launcher-mount").mkdir()
+        inherited = served_setup.asking_env(os.environ, work / "inherited")
+        inherited.update(APPIMAGE=str(launcher), APPDIR=str(work / "launcher-mount"))
+        ans = served_setup.ask(str(copy / "revenge"), ["--setup", "--describe"], inherited)
+        into = ans.last.get("into", "")
+        check(ans.code == 0 and into and Path(into).resolve() == (copy / "install").resolve() and "AppImage" not in ans.stderr,
+              "a tarball copy with the launcher's APPIMAGE inherited: its own folder's install/, no AppImage (%s; %s)" % (into, ans))
     r = run(a.program, ["--setup", "--then-play"], served_setup.asking_env(os.environ, work / "change"))
     check(r.returncode == 1 and "not a setup this game answers" not in r.stdout and "No copy of" in r.stdout + r.stderr,
           "--setup --then-play: the setup, not a served answer (%d)" % r.returncode)

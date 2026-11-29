@@ -60,7 +60,11 @@ std::string env(const char *name)
 // signature; in an AppImage the AppDir.
 std::string program_folder()
 {
-    if (const std::string appdir = env("APPDIR"); !env("APPIMAGE").empty() && !appdir.empty()) return appdir;
+    // The AppDir only when this program runs from that AppImage (rekit::self_path() is it then), never an APPDIR a copy
+    // inherits from the launcher's AppImage.
+    if (const std::string appdir = env("APPDIR"), appimage = env("APPIMAGE");
+        !appimage.empty() && !appdir.empty() && rekit::self_path() == appimage)
+        return appdir;
     const char *base = SDL_GetBasePath();
     return base ? base : "";
 }
