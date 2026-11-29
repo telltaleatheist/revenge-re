@@ -121,6 +121,26 @@ page on what the original does.
   towards that cell until it is given a new order or an enemy. Kept;
   `tools/trace/README.md` (finding 14).
 
+- **Stage 10's guards are fought only after contact.** Four guards that
+  never move hold the prison (12 on the gate at 52,91, 13, 14 and 15 on the
+  gap at 51,94). A guard is a target only once it has seen one of the
+  player's units, and it is drawn only then; a target order on a guard's
+  cell before that is an order on the cell, and the unit shells the ground.
+  So send one 'Mech into guard 14's sight first, then units 1-3 (F2-F4) at
+  each guard by target orders, their fire mode set to fire on any enemy.
+  The fire-mode line cycles three modes (no fire, fire in defence, fire on
+  any enemy), and a move order turns the third back into the second. The
+  win needs the exercise yard's wall (55,92) destroyed, which a target order
+  on its cell from units close by does once the guards are down, and then
+  the APC on 54,92 inside. A target order on a unit that still has a
+  target only clears it, so a second Target gives the new one. The APC
+  goes to the gate first (it stops a cell off) and then on into the yard:
+  any order to it sets its lance to follow, and sent the whole way they get
+  there first and stand on the yard's cells, which keeps it out. The jump
+  infantry come again at the map's west whenever all four are down, so
+  never destroy the last one on purpose. Played so, it is won at 11:23
+  (tools/trace/scripts/stage_10.keys).
+
 ## Port bugs the comparison found
 
 Not the original's: places where the port's code differed from it, fixed so

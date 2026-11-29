@@ -1,0 +1,198 @@
+# The eleventh battle (stage 10) won by play, from the original's save after
+# stage 9 won by way of the mech shop, so the lance (units 0-3) is four
+# Crusaders. The scene (MAP4) wins once the terrain cell 55,92 (the exercise
+# yard's wall) is destroyed and then the APC (unit 8) stands on 54,92, the
+# yard; it is lost if the lance leader (unit 0) or the APC is out of action,
+# or at 12:00. Four guards that never move hold the prison: 12 on the gate
+# (52,91), 13 (56,89), 14 (45,90) and 15 on the gap (51,94); the yard is
+# reached only through the gate or the gap. Jump infantry (16-19) come again
+# at 32,94-97 whenever all four are down, so they are never all destroyed on
+# purpose: while one lives, no more come. Hands-off nothing wins it.
+# A guard is a target only once it has contact (it has seen one of our units),
+# and it is drawn only then: a target order on a guard's cell before that is
+# an order on the cell, and the unit shells the ground. So one Crusader goes
+# into guard 14's sight first, then units 1-3 (F2-F4) get target orders on the
+# guards with their fire mode set to fire on any enemy. The commands' fire-
+# mode line cycles three modes (no fire, fire in defence, fire on any enemy);
+# after a target prompt the highlight is on the last line, so from fire in
+# defence to fire on any enemy is Up Up Return Down Down. A target order on a
+# unit that already has a target only clears it. Every prompt's cursor starts
+# on the unit's cell at that moment, and the battle runs while a menu is up,
+# so each order's arrows were taken from the unit's cell at its prompt in an
+# earlier run. Any order to the APC sets its lance (9-11) to follow it, so the
+# APC is ordered on its own (F7) and they follow; sent the whole way to the
+# yard they get there first and stand on its cells, so the APC goes to the
+# gate, then a cell on. Every order is given while the battle waits (a unit's
+# commands are up); the keys that land in the running battle wait for a step
+# (steps:1), and a message is answered with no idle after it.
+# Then the menu over the battle: Save & Continue to slot 1: the save is
+# REVENGE_SAVE_STAGE_10. The battle's closing story and the start of stage 11
+# follow.
+# set: campaign
+# start-save: REVENGE_SAVE_STAGE_09
+# The saved game loaded from the main menu; the story before the battle.
+idle:1000 Return idle:50 Right idle:50 Return idle:300 @snap:stage10_loaded
+Return idle:600 @snap:stage10_s1
+Return steps:2 @snap:stage10_battle
+still:200 @snap:stage10_stop1 Return
+still:200 @snap:stage10_stop2 Return
+still:200 @snap:stage10_stop3 Return
+steps:50 @snap:stage10_h50
+# The lance from the map's top to row 78, north of guard 14 and out of every
+# guard's sight: the leader (F1) to 45,78, units 1-3 to 43,78, 47,78 and
+# 41,78.
+steps:1 F1 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_ka_cursor Return idle:300 Return idle:300 @snap:stage10_ka_commands
+Return steps:1 @snap:stage10_ka_ordered
+steps:1 F2 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_kb_cursor Return idle:300 Return idle:300 @snap:stage10_kb_commands
+Return steps:1 @snap:stage10_kb_ordered
+steps:1 F3 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_kc_cursor Return idle:300 Return idle:300 @snap:stage10_kc_commands
+Return steps:1 @snap:stage10_kc_ordered
+steps:1 F4 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_kd_cursor Return idle:300 Return idle:300 @snap:stage10_kd_commands
+Return steps:1 @snap:stage10_kd_ordered
+steps:50 @snap:stage10_kk50
+steps:50 @snap:stage10_kk100
+steps:50 @snap:stage10_kk150
+still:200 @snap:stage10_stop4 Return
+steps:50 @snap:stage10_kk200
+# Contact: unit 2 (F3) to 50,87, where guard 14 sees it.
+steps:1 F3 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_ra_cursor Return idle:300 Return idle:300 @snap:stage10_ra_commands
+Return steps:1 @snap:stage10_ra_ordered
+still:200 @snap:stage10_stop5 Return
+steps:25 @snap:stage10_rr25
+still:200 @snap:stage10_stop6 Return
+steps:25 @snap:stage10_rr50
+# Guard 14 drawn: units 1-3 get a target order on it, their fire mode set to
+# fire on any enemy (unit 3's cursor lands a cell off, on 46,91, an order on
+# the cell). Guards 14 and 15 are destroyed by 11:01 and 13 by 11:05; guard
+# 12, on the gate, is left with 51.
+steps:1 F2 Return idle:300 @snap:stage10_ta_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_ta_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20
+idle:100 @snap:stage10_ta_cursor Return idle:300 @snap:stage10_ta_targeted Up idle:50 Up idle:50 Return idle:300 @snap:stage10_ta_fire Down idle:50 Down idle:50
+Return steps:1 @snap:stage10_ta_ordered
+steps:1 F3 Return idle:300 @snap:stage10_tb_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_tb_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Left idle:20 Left idle:20 Left idle:20 Left idle:20
+idle:100 @snap:stage10_tb_cursor Return idle:300 @snap:stage10_tb_targeted Up idle:50 Up idle:50 Return idle:300 @snap:stage10_tb_fire Down idle:50 Down idle:50
+Return steps:1 @snap:stage10_tb_ordered
+steps:1 F4 Return idle:300 @snap:stage10_tc_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_tc_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_tc_cursor Return idle:300 @snap:stage10_tc_targeted Up idle:50 Up idle:50 Return idle:300 @snap:stage10_tc_fire Down idle:50 Down idle:50
+Return steps:1 @snap:stage10_tc_ordered
+still:200 @snap:stage10_stop7 Return
+steps:50 @snap:stage10_tt50
+still:200 @snap:stage10_stop8 Return
+steps:50 @snap:stage10_dd1
+steps:50 @snap:stage10_dd2
+still:200 @snap:stage10_stop9 Return
+steps:50 @snap:stage10_dd3
+steps:50 @snap:stage10_dd4
+steps:50 @snap:stage10_dd5
+still:200 @snap:stage10_stop10 Return
+steps:50 @snap:stage10_dd6
+still:200 @snap:stage10_stop11 Return
+steps:50 @snap:stage10_dd7
+steps:50 @snap:stage10_dd8
+# The APC (F7), its lance following, from the map's top (30,0) to 46,79,
+# beside the leader and out of the fight: there by 11:15.
+steps:1 F7 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_ea_cursor Return idle:300 Return idle:300 @snap:stage10_ea_commands
+Return steps:1 @snap:stage10_ea_ordered
+steps:50 @snap:stage10_ek50
+steps:50 @snap:stage10_ek100
+still:200 @snap:stage10_stop12 Return
+steps:50 @snap:stage10_ek150
+still:200 @snap:stage10_stop13 Return
+still:200 @snap:stage10_stop14 Return
+steps:50 @snap:stage10_ek200
+# Units 1-3 get a target order on guard 12, on the gate (their fire mode
+# already fires on any enemy, so it is left as it is); unit 2's cursor lands a
+# cell off, on 53,92, an order on the cell. Guard 12 is destroyed by 11:19.
+steps:1 F2 Return idle:300 @snap:stage10_fa_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_fa_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_fa_cursor Return idle:300 @snap:stage10_fa_targeted @snap:stage10_fa_commands
+Return steps:1 @snap:stage10_fa_ordered
+steps:1 F3 Return idle:300 @snap:stage10_fb_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_fb_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_fb_cursor Return idle:300 @snap:stage10_fb_targeted @snap:stage10_fb_commands
+Return steps:1 @snap:stage10_fb_ordered
+steps:1 F4 Return idle:300 @snap:stage10_fc_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_fc_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_fc_cursor Return idle:300 @snap:stage10_fc_targeted @snap:stage10_fc_commands
+Return steps:1 @snap:stage10_fc_ordered
+still:200 @snap:stage10_stop15 Return
+steps:50 @snap:stage10_fk50
+# Every guard down: units 1-3 get a target order on 55,92, their fire mode
+# left as it is. Unit 2 still holds its order on 53,92, so its first Target
+# clears it and a second gives the new one. The wall is breached at 11:20 (two
+# messages).
+steps:1 F3 Return idle:300 @snap:stage10_ga_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_ga_cleared Up idle:50 Up idle:50 Up idle:50 Return idle:300 @snap:stage10_ga_prompt
+Down idle:20
+Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_ga_cursor Return idle:300 @snap:stage10_ga_targeted
+Return steps:1 @snap:stage10_ga_ordered
+steps:1 F2 Return idle:300 @snap:stage10_gb_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_gb_prompt
+Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_gb_cursor Return idle:300 @snap:stage10_gb_targeted @snap:stage10_gb_commands
+Return steps:1 @snap:stage10_gb_ordered
+steps:1 F4 Return idle:300 @snap:stage10_gc_menu Down idle:50 Down idle:50 Return idle:300 @snap:stage10_gc_prompt
+Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_gc_cursor Return idle:300 @snap:stage10_gc_targeted @snap:stage10_gc_commands
+Return steps:1 @snap:stage10_gc_ordered
+still:200 @snap:stage10_stop16 Return
+still:200 @snap:stage10_stop17 Return
+steps:25 @snap:stage10_gk25
+# The APC to the gate, 52,91: it stops a cell off, on 53,90, and its lance
+# stops outside the yard.
+steps:1 F7 Return idle:300 Return idle:300
+Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20 Down idle:20
+Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20 Right idle:20
+idle:100 @snap:stage10_ja_cursor Return idle:300 Return idle:300 @snap:stage10_ja_commands
+Return steps:1 @snap:stage10_ja_ordered
+steps:25 @snap:stage10_jk25
+steps:25 @snap:stage10_jk50
+still:200 @snap:stage10_stop18 Return
+steps:25 @snap:stage10_jk75
+steps:25 @snap:stage10_jk100
+still:200 @snap:stage10_stop19 Return
+# The APC from 53,90 into the yard, 54,92: there at 11:23, and the battle is
+# won.
+steps:1 F7 Return idle:300 Return idle:300
+Down idle:20 Down idle:20
+Right idle:20
+idle:100 @snap:stage10_za_cursor Return idle:300 Return idle:300 @snap:stage10_za_commands
+Return steps:1 @snap:stage10_za_ordered
+# Won: the menu over the battle is up at once: Save & Continue to slot 1.
+still:200 @snap:stage10_won
+Down idle:50 Down idle:50 @snap:stage10_save
+Return idle:300 @snap:stage10_slots
+Return idle:300 @snap:stage10_save1 Return idle:300 @snap:stage10_save2
+# The slot's name, then "are you sure", answered yes: saved; the battle's
+# closing story (the wall blown and the prisoners aboard; then the retreat),
+# each page answered, and stage 11 starting on the same map.
+Return idle:600 @snap:stage10_saved
+Return idle:600 @snap:stage10_story2
+Return idle:300 still:200 @snap:stage10_next_battle
