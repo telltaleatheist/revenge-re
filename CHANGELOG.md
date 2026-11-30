@@ -4,7 +4,7 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
-## 1.2.0 - 2026-11-30
+## 1.2.0 - 2026-12-01
 
 - Release files named `Revenge-v<X.Y.Z>-<platform>` and
   `Revenge-Setup-v<X.Y.Z>.exe`, with byte copies (and a flat Mac image) under
