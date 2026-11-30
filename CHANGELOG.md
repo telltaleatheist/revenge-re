@@ -4,6 +4,23 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.2.0 - 2026-11-30
+
+- Release files named `Revenge-v<X.Y.Z>-<platform>` and
+  `Revenge-Setup-v<X.Y.Z>.exe`, with byte copies (and a flat Mac image) under
+  the old `CHR-Rebuild-chr-v<X.Y.Z>-<platform>` names released copies ask for
+  (`tools/package/old_names.py`); the Mac image holds a `Revenge Rebuild`
+  folder with the app in it.
+- Earlier Setups' folders no uninstaller points to are cleared at a start the
+  setup resolved, and by the Setup (re-setup-kit's
+  `docs/plan-old-installs.md`): only files whose SHA-256 matches the release's
+  record or the known-files table; what stays is said once in the corner.
+- The Setup refuses a folder holding files not this game's.
+- Windows: the log keeps every line (stdout and stderr on one appending
+  handle).
+- Kit 5999343: the SETUP hint at every start; UPDATE AVAILABLE from the
+  launcher under `RE_LAUNCHER`.
+
 ## 1.1.1 - 2026-11-29
 
 - An all-users install's setup: with the game folder's `install/` there (the
