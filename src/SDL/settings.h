@@ -27,6 +27,12 @@ void HostSettings_SaveUpgrades(void);
  * file is there and can't be removed (nothing changed). */
 int HostSettings_Reset(void);
 
+/* The install and update counts' switch (README, Privacy): the file's
+ * "send_counts = off" turns them off; without the line they are on. The
+ * line is written only when off, so an earlier version still reads a file
+ * of the default; RESET SETTINGS keeps it. 1 on, 0 off. */
+int HostSettings_SendCounts(void);
+
 /* The file's name, for messages and tests. */
 #define HOST_SETTINGS_FILE_NAME "settings.txt"
 

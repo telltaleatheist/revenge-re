@@ -148,6 +148,14 @@ The game plays as the original did. On top of it:
 - **The log.** Started from the launcher or a package, the game writes
   `revenge.log` in your folder (the start before's is `revenge.old.log`). It is
   the file to send with a problem report.
+- **Privacy.** On its first start after an install or an update, the game
+  sends one request to reverse-engineered.com so I can count installs and
+  updates: the game (`chr`), the version it went from and to, who did it
+  (`launcher=game` or `launcher`, `via=game`, `launcher` or `hand`, for a
+  Setup, disk image or zip put over an older copy) and where the files came
+  from (`src=github`, `mirror` or `none`). Nothing else is sent: no name,
+  account, machine id or path. A line `send_counts = off` in `settings.txt`,
+  in your folder, turns it off.
 
 ## Packages and the setup
 

@@ -20,6 +20,10 @@ do not identify an original DOS release.
   handle).
 - Kit 5999343: the SETUP hint at every start; UPDATE AVAILABLE from the
   launcher under `RE_LAUNCHER`.
+- Kit 315a45f: the install and update counts (the kit's `docs/counts.md`) to
+  reverse-engineered.com/launcher/hit, the signed catalog's address first;
+  `send_counts = off` in `settings.txt` sends none (written only when off, so
+  an earlier version still reads a default file; RESET SETTINGS keeps it).
 
 ## 1.1.1 - 2026-11-29
 

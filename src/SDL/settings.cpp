@@ -89,6 +89,7 @@ static int prepared;
  * file. */
 static int fileUpgrades[UPGRADE_COUNT];
 static char settingsPath[SETTINGS_PATH_CAPACITY];
+static int sendCounts = 1;
 
 static uint16_t MusicRecord(uint16_t music)
 {
@@ -229,6 +230,7 @@ static int ReadUpgradeLine(char **words, int count, const char *path, int lineNu
 static int ReadOurFile(char *text, const char *path, RevengeMediaChoices *out, int *upgrades)
 {
     int old = 0;
+    int seenCounts = 0;
     int seen[MEDIA_OPTION_COUNT] = { 0, 0, 0, 0 };
     int seenUpgrades[UPGRADE_COUNT] = { 0 };
     char *cursor = text;
@@ -239,6 +241,7 @@ static int ReadOurFile(char *text, const char *path, RevengeMediaChoices *out, i
     *out = DefaultChoices;
     for (option = 0; option < UPGRADE_COUNT; ++option)
         upgrades[option] = 0;
+    sendCounts = 1;
     while ((line = NextLine(&cursor)) != NULL)
     {
         char *words[3];
@@ -256,6 +259,21 @@ static int ReadOurFile(char *text, const char *path, RevengeMediaChoices *out, i
             RevengeFault("%s:%d: not \"option = choice\"", path, lineNumber);
         if (ReadUpgradeLine(words, count, path, lineNumber, upgrades, seenUpgrades))
             continue;
+        if (SameWord(words[0], "send_counts"))
+        {
+            if (count != 2)
+                RevengeFault("%s:%d: not \"send_counts = on\" or \"off\"", path, lineNumber);
+            if (seenCounts)
+                RevengeFault("%s:%d: send_counts is set twice", path, lineNumber);
+            seenCounts = 1;
+            if (SameWord(words[1], "on"))
+                sendCounts = 1;
+            else if (SameWord(words[1], "off"))
+                sendCounts = 0;
+            else
+                RevengeFault("%s:%d: send_counts can't be \"%s\"", path, lineNumber, words[1]);
+            continue;
+        }
         option = WordIndex(OptionWords, MEDIA_OPTION_COUNT, words[0]);
         if (option < 0)
             RevengeFault("%s:%d: no option \"%s\"", path, lineNumber, words[0]);
@@ -384,6 +402,9 @@ static void WriteOurFile(const char *path, const RevengeMediaChoices *values, co
     for (option = 0; option < UPGRADE_COUNT; ++option)
         length += snprintf(text + length, sizeof(text) - (size_t) length, "upgrade_%s = %s\n",
             Upgrades_Key(option), upgrades[option] ? "on" : "off");
+    length += snprintf(text + length, sizeof(text) - (size_t) length,
+        "\n# The install and update counts (README, Privacy): \"send_counts = off\"\n"
+        "# turns them off.\n%s", sendCounts ? "" : "send_counts = off\n");
     if (length <= 0 || (size_t) length >= sizeof(text) || !SDL_SaveFile(path, text, (size_t) length))
         RevengeFault("can't write %s", path);
 }
@@ -529,6 +550,11 @@ int HostSettings_Prepare(void)
 
     MakeFreshSettings(path);
     return 1;
+}
+
+int HostSettings_SendCounts(void)
+{
+    return sendCounts;
 }
 
 int HostSettings_Reset(void)

@@ -137,6 +137,10 @@ rekit::sdl::MenuHooks hooks(SDL_Window *window)
         h.update.recipe.repo.clear();  // nothing to update: no check
     h.update.catalogs.assign(std::begin(setup::kOriginalCatalogs), std::end(setup::kOriginalCatalogs));
     h.update.keys = { setup::kCatalogKey };
+    // The install and update counts (the kit's docs/counts.md; README, Privacy): the signed catalog's address when the
+    // start's check read one, else the site's; "send_counts = off" in settings.txt sends none.
+    h.update.counts_url = "https://reverse-engineered.com/launcher/hit";
+    h.update.counts_on = [] { return HostSettings_SendCounts() != 0; };
     // What an update backs up first: the settings and the saves, in our write folder.
     h.update.keep = { in_folder(write, HOST_SETTINGS_FILE_NAME), in_folder(write, "SAVEGAME.DAT") };
     // At backup time, in place of `keep`: every file at the top of our write folder (the saves, the settings, and

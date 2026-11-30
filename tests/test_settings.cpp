@@ -45,6 +45,11 @@
  *            off in any case; a later version's switch passed over;
  *            saved with the media lines kept
  *   upgrades_bad  a switch's word other than on or off is a fault
+ *   counts   send_counts (the install and update counts): on without the
+ *            line, and no line written then (an earlier version still reads
+ *            the file); off read in any case and written back on a save;
+ *            RESET SETTINGS keeps it off
+ *   counts_bad  a word other than on or off is a fault
  *   upgrades_test under the harness the file's switches are not the game's:
  *            only those REVENGE_TEST_UPGRADES names, and nothing is saved;
  *            the options menu's UPGRADES line is hidden unless the run asks
@@ -283,6 +288,49 @@ int main(int argc, char **argv)
         assert(choices->music == MEDIA_MUSIC_SOUNDFONT && choices->sound == MEDIA_SOUND_SAMPLES);
         SDL_free(written);
         SDL_free(fresh);
+    }
+    else if (strcmp(mode, "counts") == 0)
+    {
+        const char *media = "video = vga\nmusic = off\nsound = speaker\ninput = keys\n";
+        char *written;
+        char text[512];
+
+        assert(SDL_unsetenv_unsafe("REVENGE_HARNESS_SCRIPT") == 0 && SDL_unsetenv_unsafe("RE_KIT_TEST") == 0);
+        assert(HostSettings_Prepare());
+        assert(HostSettings_SendCounts() == 1);
+        written = (char *) SDL_LoadFile(settingsPath, NULL);
+        assert(written != NULL && strstr(written, "\nsend_counts") == NULL && strstr(written, "send_counts = off") != NULL);
+        SDL_free(written);
+        SDL_snprintf(text, sizeof(text), "%sSEND_COUNTS = Off\n", media);
+        WriteText(settingsPath, text);
+        assert(HostSettings_Prepare());
+        assert(HostSettings_SendCounts() == 0);
+        HostSettings_SaveUpgrades();
+        written = (char *) SDL_LoadFile(settingsPath, NULL);
+        assert(written != NULL && strstr(written, "\nsend_counts = off\n") != NULL && strstr(written, "\nmusic = off\n") != NULL);
+        SDL_free(written);
+        assert(HostSettings_Reset());
+        assert(HostSettings_SendCounts() == 0 && HostSettings_MediaChoices()->music == MEDIA_MUSIC_SOUNDFONT);
+        written = (char *) SDL_LoadFile(settingsPath, NULL);
+        assert(written != NULL && strstr(written, "\nsend_counts = off\n") != NULL);
+        SDL_free(written);
+        SDL_snprintf(text, sizeof(text), "%ssend_counts = on\n", media);
+        WriteText(settingsPath, text);
+        assert(HostSettings_Prepare());
+        assert(HostSettings_SendCounts() == 1);
+        HostSettings_SaveUpgrades();
+        written = (char *) SDL_LoadFile(settingsPath, NULL);
+        assert(written != NULL && strstr(written, "\nsend_counts") == NULL);
+        SDL_free(written);
+        WriteText(settingsPath, media);
+        assert(HostSettings_Prepare());
+        assert(HostSettings_SendCounts() == 1);
+        puts("counts: ok");
+    }
+    else if (strcmp(mode, "counts_bad") == 0)
+    {
+        WriteText(settingsPath, "video = vga\nmusic = off\nsound = speaker\ninput = keys\nsend_counts = 0\n");
+        (void) HostSettings_Prepare();
     }
     else if (strcmp(mode, "upgrades_bad") == 0)
     {

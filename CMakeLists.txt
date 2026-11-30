@@ -1307,7 +1307,7 @@ if(CHR_BUILD_SDL)
         set_tests_properties(resources.tracked_file_make PROPERTIES SKIP_RETURN_CODE 77
             PASS_REGULAR_EXPRESSION "fault: can't create ABSENT.DAT|skipped")
 
-        foreach(mode first none own words bad extra parse upgrades upgrades_bad upgrades_test reset)
+        foreach(mode first none own words bad extra parse upgrades upgrades_bad upgrades_test reset counts counts_bad)
             add_test(NAME platform.settings_${mode} COMMAND test_settings ${mode})
             set_tests_properties(platform.settings_${mode} PROPERTIES SKIP_RETURN_CODE 77)
         endforeach()
@@ -1317,6 +1317,9 @@ if(CHR_BUILD_SDL)
             "fault: .*settings.txt:3: sound samples takes no parameter|skipped")
         set_tests_properties(platform.settings_upgrades_bad PROPERTIES PASS_REGULAR_EXPRESSION
             "fault: .*settings.txt:5: upgrade_lance_pursuit can.t be .yes.|skipped")
+        set_tests_properties(platform.settings_counts PROPERTIES PASS_REGULAR_EXPRESSION "counts: ok|skipped")
+        set_tests_properties(platform.settings_counts_bad PROPERTIES PASS_REGULAR_EXPRESSION
+            "fault: .*settings.txt:5: send_counts can.t be .0.|skipped")
 
         # The scene interpreter's plain jump from a battle's starting cursor.
         add_executable(test_scene_jump tests/test_scene_jump.cpp)

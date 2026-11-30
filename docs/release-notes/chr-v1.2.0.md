@@ -35,6 +35,13 @@ Setups left behind, and keeps the Setup out of folders holding other files.**
 - **Started from the launcher, the game shows UPDATE AVAILABLE in its corner
   when the launcher knows of a newer version,** and sends you back to the
   launcher to get it. Started on its own, it keeps its own update check.
+- **The game counts its installs and updates.** On its first start after an
+  install or an update it sends one request to reverse-engineered.com: the
+  game, the version it went from and to, who did it (the game, the launcher, or
+  you with a Setup, disk image or zip) and where the files came from. No name,
+  account, machine id or path. A line `send_counts = off` in `settings.txt`, in
+  your folder, turns it off. Going back to 1.1.x after turning it off: delete
+  the `send_counts` line first.
 
 ## New in 1.1.1
 
