@@ -1066,15 +1066,15 @@ if(CHR_BUILD_SDL)
         target_compile_definitions(revenge_stamped PRIVATE
             CHR_VERSION="0.0.1" CHR_RELEASE_TAG="chr-v0.0.1")
         target_link_libraries(revenge_stamped PRIVATE
-            ${CHR_RUNTIME_WITH_BACKEND} chr_setup)
+            ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)  # a test program: the kit's test build
         chr_strict(revenge_stamped)
         add_executable(test_setup tests/setup_test.cpp src/Setup/BuildTag.cpp)
-        target_link_libraries(test_setup PRIVATE chr_setup)
+        target_link_libraries(test_setup PRIVATE chr_setup rekit_test_build)
         chr_strict(test_setup)
         add_test(NAME setup.recipe COMMAND test_setup ${CMAKE_CURRENT_BINARY_DIR}/setup_work)
         # Earlier Setups' folders (src/Setup/OldInstalls.h): the folders, the AppId, twins through the kit.
         add_executable(test_old_installs tests/old_installs_test.cpp)
-        target_link_libraries(test_old_installs PRIVATE chr_setup)
+        target_link_libraries(test_old_installs PRIVATE chr_setup rekit_test_build)
         chr_strict(test_old_installs)
         add_test(NAME setup.old_installs COMMAND test_old_installs ${CMAKE_CURRENT_BINARY_DIR}/old_installs_work)
         if(Python3_Interpreter_FOUND)
@@ -1089,7 +1089,7 @@ if(CHR_BUILD_SDL)
         add_executable(test_setup_download tests/setup_download_test.cpp
             src/SDL/setup_host.cpp src/SDL/kit_menu.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup_download PRIVATE
-            ${CHR_RUNTIME_WITH_BACKEND} chr_setup)
+            ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)
         target_include_directories(test_setup_download PRIVATE
             extern/re-setup-kit/tests extern/re-setup-kit/third_party)
         chr_strict(test_setup_download)
