@@ -7,26 +7,34 @@ it continues. It is not an emulator and not a patched copy. It is unofficial
 and free, and not affiliated with or endorsed by any holder of rights in the
 game.
 
-**1.2.0 gives the downloads new, shorter names, tidies away old copies earlier Setups left behind, and keeps the Setup out of folders holding other files.**
+**1.2.0 gives the downloads new, shorter names, tidies away old copies earlier
+Setups left behind, and keeps the Setup out of folders holding other files.**
 
 ## New in 1.2.0
 
-- **The files have new, shorter names:** `Revenge-v<version>-win64.zip`, `Revenge-Setup-v<version>.exe`,
-  `Revenge-v<version>-mac.dmg` and `Revenge-v<version>-x86_64.AppImage`. The old names are there too, so earlier copies
-  update themselves.
-- **The Mac download holds the game's folder.** Open the dmg and drag the **Revenge Rebuild** folder to Applications. The app
-  sits in it, and the original game's files go beside it, in its `install` folder.
-- **Windows: old copies an earlier Setup left behind are cleared.** A Revenge Rebuild folder from an earlier Setup that no
-  uninstaller points to any more is tidied at the game's start and by the new Setup: only the files the Rebuild
-  installed there, each checked against the record of what was installed, are removed. Anything else in it, your own
-  files included, stays, and what stayed is said once in the menu's corner.
-- **The Setup won't install into a folder holding other files,** such as the original game's. It takes the folder
-  the game is installed in now, an empty or new one, or one already marked as this game's.
-- **Windows: the game's log keeps every line.** A message written straight to the error stream could write over
-  the lines before it.
-- **The SETUP reminder shows at every start,** started from the launcher too, for a few seconds in the corner.
-- **Started from the launcher, the game shows UPDATE AVAILABLE in its corner when the launcher knows of a newer
-  version,** and sends you back to the launcher to get it. Started on its own, it keeps its own update check.
+- **The files have new, shorter names:** `Revenge-v<version>-win64.zip`,
+  `Revenge-Setup-v<version>.exe`, `Revenge-v<version>-mac.dmg` and
+  `Revenge-v<version>-x86_64.AppImage`. The old names are there too, so earlier
+  copies update themselves.
+- **The Mac download holds the game's folder.** Open the dmg and drag the
+  **Revenge Rebuild** folder to Applications. The app sits in it, and the
+  original game's files go beside it, in its `install` folder.
+- **Windows: old copies an earlier Setup left behind are cleared.** A Revenge
+  Rebuild folder from an earlier Setup that no uninstaller points to any more is
+  tidied at the game's start and by the new Setup: only the files the Rebuild
+  installed there, each checked against the record of what was installed, are
+  removed. Anything else in it, your own files included, stays, and what stayed
+  is said once in the menu's corner.
+- **The Setup won't install into a folder holding other files,** such as the
+  original game's. It takes the folder the game is installed in now, an empty or
+  new one, or one already marked as this game's.
+- **Windows: the game's log keeps every line.** A message written straight to
+  the error stream could write over the lines before it.
+- **The SETUP reminder shows at every start,** started from the launcher too,
+  for a few seconds in the corner.
+- **Started from the launcher, the game shows UPDATE AVAILABLE in its corner
+  when the launcher knows of a newer version,** and sends you back to the
+  launcher to get it. Started on its own, it keeps its own update check.
 
 ## New in 1.1.1
 
@@ -95,38 +103,41 @@ uninstall touches them: `%APPDATA%\BattleTech\Revenge Rebuild` on Windows,
 `~/.local/share/BattleTech/Revenge Rebuild` on Linux. An update from the setup
 menu backs them up first.
 
-- **Installed through the BattleTech launcher:** the launcher brings 1.1.1
+- **Installed through the BattleTech launcher:** the launcher brings 1.2.0
   itself, with its own update.
-- **Windows Setup copies:** take 1.1.1 from the setup menu (UPDATES, then
-  UPDATE NOW); it updates the copy where it is. Or run the new Setup by hand:
-  a copy in the old default folder, `%ProgramFiles%\Revenge Rebuild`, is then
-  moved to `%ProgramFiles%\BattleTech\Revenge Rebuild`, still for all users. A
-  copy in a folder you picked stays there.
-- **Windows zip and Linux tar.gz copies:** take 1.1.1 from the setup menu. The
+- **Windows Setup copies:** take 1.2.0 from the setup menu (UPDATES, then UPDATE
+  NOW); it updates the copy where it is. Or run the new Setup by hand: a copy in
+  the old default folder, `%ProgramFiles%\Revenge Rebuild`, is then moved to
+  `%ProgramFiles%\BattleTech\Revenge Rebuild`, still for all users. A copy in a
+  folder you picked stays there.
+- **Windows zip and Linux tar.gz copies:** take 1.2.0 from the setup menu. The
   original game's files and your `REVENGE.CFG` stay in the folder.
 - **If you unpacked an earlier version yourself and now use another copy, you
   can delete the old folder.** Your saves and settings aren't in it.
-- **macOS:** take 1.1.1 from the setup menu. At the next start you make, the
-  app moves into the BattleTech folder (above). If you download the new dmg
-  and drag the app in instead, drag the old app to the Trash afterwards; your
-  saves stay in your personal folder.
-- **Linux AppImage:** take 1.1.1 from the setup menu; the file is replaced
-  where it is.
+- **macOS:** take 1.2.0 from the setup menu. At the next start you make, the app
+  moves into the BattleTech folder (above). If you download the new dmg and drag
+  its Revenge Rebuild folder in instead, drag the old app to the Trash
+  afterwards; your saves stay in your personal folder.
+- **Linux AppImage:** take 1.2.0 from the setup menu; the file is replaced where
+  it is.
 
 ## Downloads
 
-- **Windows (64-bit):** `CHR-Rebuild-chr-v1.1.1-Setup.exe` installs it with a
-  Start-menu shortcut. `CHR-Rebuild-chr-v1.1.1-win64.zip` is the same program
-  to unpack anywhere and run `chr.exe`. Neither is signed, so Windows may warn
+- **Windows (64-bit):** `Revenge-Setup-v1.2.0.exe` installs it with a
+  Start-menu shortcut. `Revenge-v1.2.0-win64.zip` is the same program to
+  unpack anywhere and run `chr.exe`. Neither is signed, so Windows may warn
   first: choose "More info", then "Run anyway".
-- **macOS 12 or later (Apple silicon and Intel):**
-  `CHR-Rebuild-chr-v1.1.1-mac.dmg`. Open it and drag Revenge Rebuild to
-  Applications. The app is signed and notarized, so it opens like any other
-  app.
-- **Linux (x86-64):** `CHR-Rebuild-chr-v1.1.1-x86_64.AppImage`: make it
-  executable and run it. If it doesn't start, your system may lack FUSE 2
-  (the `libfuse2` package). `CHR-Rebuild-chr-v1.1.1-linux-x86_64.tar.gz` is
-  the same program as a plain archive, to unpack and run as `./chr`.
+- **macOS 12 or later (Apple silicon and Intel):** `Revenge-v1.2.0-mac.dmg`.
+  Open it and drag the Revenge Rebuild folder to Applications. The app is
+  signed and notarized, so it opens like any other app.
+- **Linux (x86-64):** `Revenge-v1.2.0-x86_64.AppImage`: make it executable
+  and run it. If it doesn't start, your system may lack FUSE 2 (the
+  `libfuse2` package). `Revenge-v1.2.0-linux-x86_64.tar.gz` is the same
+  program as a plain archive, to unpack and run as `./chr`.
+- **The old names** (`CHR-Rebuild-chr-v1.2.0-Setup.exe`, `-win64.zip`,
+  `-mac.dmg`, `-x86_64.AppImage`, `-linux-x86_64.tar.gz`) are the same
+  programs, for the updates of earlier copies. The old-name Mac image holds
+  the app alone, as earlier versions' did.
 - **`SHA256SUMS`** lists every file's SHA-256.
 
 ## Bring your own copy of the game
