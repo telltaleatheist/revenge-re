@@ -1,6 +1,7 @@
 #include "setup_host.h"
 
 #include "Setup/FileCheck.h"
+#include "Setup/OldInstalls.h"
 #include "Setup/Setup.h"
 
 #include "game_paths.h"
@@ -12,6 +13,7 @@
 #include <rekit/files.h>
 #include <rekit/game_folder.h>
 #include <rekit/game_location.h>
+#include <rekit/old_install.h>
 #include <rekit/program_record.h>
 #include <rekit/sdl/pickers.h>
 #include <rekit/sdl/setup_screen.h>
@@ -22,6 +24,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -319,7 +322,7 @@ rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bo
     g.install = [](const rekit::Found &f, const std::string &out, const std::string &, const rekit::sdl::ProgressFn &progress)
     {
         const setup::Installed r = setup::install(f, out, [&](double at, const std::string &file)
-            { return progress(rekit::sdl::Progress{ "Copying the game files", at, file }); });
+            { return progress(rekit::sdl::Progress{ "Copying the game files", at, file, "" }); });
         rekit::sdl::InstallResult o;
         o.ok = r.ok, o.cancelled = r.cancelled, o.install_dir = r.dir;
         o.summary = r.ok  ? std::string(setup::kTitle) + " is set up: " + std::to_string(r.files) + " files copied into " + r.dir + "."
@@ -665,6 +668,41 @@ void record_program()
     rekit::record_program(setup::user_folder(), setup::kId, tag);
 }
 
+// The old installs' note for the menu's corner, from this start's clear (SetupHost_StartNote).
+std::string &start_note()
+{
+    static std::string note;
+    return note;
+}
+
+// Earlier Setups' folders no uninstaller points to (Setup/OldInstalls.h): cleared once, at a start the setup resolved
+// and that plays, each result logged. Never the machine's folders in a run that names its own save folder
+// (REVENGE_SAVE_DIRECTORY: a test's or a sandbox's) or under any check (RE_KIT_TEST), unless the run names the folders
+// too (REVENGE_OLD_INSTALL_FOLDERS, ';' between them: checks' twins).
+void clear_old_installs(const std::string &user)
+{
+    std::vector<std::string> folders;
+    if (const std::string all = env("REVENGE_OLD_INSTALL_FOLDERS"); !all.empty())
+    {
+        for (size_t at = 0; at <= all.size();)
+        {
+            const size_t end = std::min(all.find(';', at), all.size());
+            if (end > at) folders.push_back(all.substr(at, end - at));
+            at = end + 1;
+        }
+    }
+    else if (!env("REVENGE_SAVE_DIRECTORY").empty() || !env("RE_KIT_TEST").empty())
+    {
+        std::fprintf(stderr, "setup: old installs: none looked at (%s names no folders)\n",
+                     env("RE_KIT_TEST").empty() ? "a run with its own save folder" : "a check");
+        return;
+    }
+    const std::vector<rekit::OldInstall> results = rekit::clear_old_installs(setup::old_install_game(user, folders), program_dir());
+    for (const rekit::OldInstall &r : results)
+        std::fprintf(stderr, "setup: %s\n", rekit::old_install_log(r, setup::kFolderName).c_str());
+    start_note() = rekit::old_install_note(user, results, setup::kFolderName);
+}
+
 // Whether a start already knows its game folder without the setup: REVENGE_ASSET_DIRECTORY, or REVENGE.CFG beside
 // the program (src/SDL/host_config.cpp reads them).
 bool folder_configured()
@@ -675,6 +713,11 @@ bool folder_configured()
 }
 
 }  // namespace
+
+std::string SetupHost_StartNote()
+{
+    return start_note();
+}
 
 rekit::sdl::Game SetupHost_KitGame(const std::string &user)
 {
@@ -810,6 +853,7 @@ try
     SDLHost_SetAssetDirectory(folder.c_str());  // the start's own folder (src/SDL/host_config.cpp)
     SDL_setenv_unsafe("REVENGE_ASSET_DIRECTORY", folder.c_str(), 1);  // and the menu's (kit_menu.cpp, SDL_getenv)
     open_play_log();
+    clear_old_installs(user);  // after the log is open: its lines go there
     Platform_SetMenu(KitMenu_Platform());
     record_program();
     watch_for_play();

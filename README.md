@@ -182,6 +182,20 @@ package's, the launcher's) writes its log to `revenge.log` in the player's
 folder, the start before's kept as `revenge.old.log`. Tests and trace runs
 set `RE_KIT_TEST=1`: no menu keys, no hint, nothing over the network.
 
+A start the setup resolved clears, once, an earlier Setup's folder no
+uninstaller points to any more (`src/Setup/OldInstalls.h`, the kit's
+`clear_old_installs`; the Setup's own pass in `tools/package/installer.iss` is
+the same rule): `Revenge Rebuild` under Program Files, Program Files (x86) and
+the user's Programs folder, under `BattleTech` in each, and in the recorded
+family root. Only a real folder with Inno's `unins000.*`, not this install's
+and not registered by the Setup's AppId, loses only the files its
+`rebuild-files.sha256` names while their SHA-256 still matches; a folder with
+no record is left whole (no table names the files of the releases before
+records). What stayed is said once in the menu's corner and in the log every
+start. A run that names its save folder (`REVENGE_SAVE_DIRECTORY`), or any
+check (`RE_KIT_TEST`), looks at no folder of the machine's unless
+`REVENGE_OLD_INSTALL_FOLDERS` names them (`;` between them).
+
 A build tree runs from the game folder `REVENGE.CFG` beside the program
 names:
 

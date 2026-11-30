@@ -1027,9 +1027,13 @@ if(CHR_BUILD_SDL)
     add_library(chr_setup STATIC
         src/Setup/Setup.cpp
         src/Setup/FileCheck.cpp
-        src/Setup/GameFilesTable.cpp)
+        src/Setup/GameFilesTable.cpp
+        src/Setup/OldInstalls.cpp)
     target_include_directories(chr_setup PUBLIC src)
     target_link_libraries(chr_setup PUBLIC rekit rekit_sdl)
+    if(WIN32)
+        target_link_libraries(chr_setup PUBLIC shell32 ole32)  # SHGetKnownFolderPath, CoTaskMemFree
+    endif()
     target_compile_features(chr_setup PUBLIC cxx_std_20)
     # The setup and the programs it is linked into use the standard getenv,
     # fopen and sscanf, which MSVC would otherwise warn about (and /WX stop).
@@ -1068,6 +1072,11 @@ if(CHR_BUILD_SDL)
         target_link_libraries(test_setup PRIVATE chr_setup)
         chr_strict(test_setup)
         add_test(NAME setup.recipe COMMAND test_setup ${CMAKE_CURRENT_BINARY_DIR}/setup_work)
+        # Earlier Setups' folders (src/Setup/OldInstalls.h): the folders, the AppId, twins through the kit.
+        add_executable(test_old_installs tests/old_installs_test.cpp)
+        target_link_libraries(test_old_installs PRIVATE chr_setup)
+        chr_strict(test_old_installs)
+        add_test(NAME setup.old_installs COMMAND test_old_installs ${CMAKE_CURRENT_BINARY_DIR}/old_installs_work)
         if(Python3_Interpreter_FOUND)
             add_test(NAME setup.status
                 COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_setup_test.py

@@ -160,6 +160,7 @@ rekit::sdl::MenuHooks hooks(SDL_Window *window)
     h.quit = []
     { Platform_RequestQuit(); };
     h.program_dir = program_folder();
+    h.start_note = SetupHost_StartNote();  // earlier Setups' folders that stayed
     // Inno Setup's uninstaller comes with the install, after the record was made.
     h.leave_out = { { "unins000.exe", "" }, { "unins000.dat", "" } };
     // The game folder is only read: everything the game writes goes to our write folder (game_paths.h), so nothing

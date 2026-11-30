@@ -43,6 +43,9 @@ rekit::sdl::Theme SetupHost_Theme();
  * terminal on stderr (a package's, the launcher's) sends stderr there, the last start's kept as revenge.old.log; a
  * terminal start leaves stderr as it is. "" when none. */
 std::string SetupHost_LogFile();
+/* What this start's clear of earlier Setups' folders (src/Setup/OldInstalls.h) left to say once in the menu's corner:
+ * the folders that stayed, and why. "" when none, or when the start didn't clear (a configured folder, a check). */
+std::string SetupHost_StartNote();
 /* How this program was installed, from where it runs, and the release file an update installs from (the packages
  * tools/build_package.py makes). A build in its tree, or one with no release tag, is never updated. */
 rekit::InstallKind SetupHost_InstallKind(std::string *file);

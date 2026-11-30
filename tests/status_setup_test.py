@@ -39,6 +39,69 @@ def stamps(program):
     return set(re.findall(rb"MW3-PROGRAM-VERSION:([^\0]*)\0", Path(program).read_bytes()))
 
 
+def start_until(program, env, err, seconds=60):
+    """A start that plays, stopped once it has said what it did with the earlier Setups' folders (its stderr's lines)."""
+    with open(str(err), "w") as out:
+        p = subprocess.Popen([str(program)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=out)
+    end = time.monotonic() + seconds
+    lines = []
+    while time.monotonic() < end:
+        done = p.poll() is not None
+        lines = err.read_text(errors="replace").splitlines()
+        if done or any(l.startswith("setup: old installs: ") or l.startswith("setup: The earlier ") for l in lines):
+            break
+        time.sleep(0.2)
+    if p.poll() is None:
+        p.kill()
+    p.wait()
+    return err.read_text(errors="replace").splitlines()
+
+
+def old_installs(program, work, game):
+    """An earlier Setup's folder no uninstaller points to (src/Setup/OldInstalls.h): a start that plays clears a twin
+    named by REVENGE_OLD_INSTALL_FOLDERS; a run naming its own save folder, or any check (RE_KIT_TEST) with none, looks
+    at no folder of the machine's. The twins are in the work folder, the game read where it is."""
+    twins = work / "old-installs"
+
+    def twin(name):
+        folder = twins / name / "Revenge Rebuild"
+        (folder / "data").mkdir(parents=True)
+        files = {"Revenge.exe": b"an earlier program", "data/a.txt": b"alpha"}
+        for f, data in files.items():
+            (folder / f).write_bytes(data)
+        (folder / "unins000.dat").write_bytes(b"inno")
+        (folder / "rebuild-files.sha256").write_text(
+            "".join("%s  %s\n" % (hashlib.sha256(d).hexdigest(), f) for f, d in files.items()))
+        return folder
+
+    user = work / "oi-user"
+    user.mkdir()
+    (user / "setup.txt").write_text("game_folder = %s\n" % game)
+    env = served_setup.asking_env(os.environ, user)
+    plain = {k: v for k, v in env.items() if k != "RE_KIT_TEST"}
+    named = twin("named")
+    out = start_until(program, dict(plain, REVENGE_OLD_INSTALL_FOLDERS=str(named)), work / "oi-named.err")
+    said = [l for l in out if l.startswith("setup: The earlier Revenge Rebuild folder ")]
+    check(not named.exists() and len(said) == 1 and said[0].endswith(" was removed."),
+          "a start that plays removes an earlier Setup's folder (%s)" % (said[0][7:] if said else out[-3:]))
+    left = twin("left")
+    out = start_until(program, plain, work / "oi-own.err")
+    check((left / "Revenge.exe").exists() and not any("The earlier" in l for l in out) and
+          "setup: old installs: none looked at (a run with its own save folder names no folders)" in out,
+          "break: a run that names its save folder only looks at no folder of the machine's (%s)" % out[-3:])
+    home = work / "oi-home"
+    pref = home / "Library" / "Application Support" if sys.platform == "darwin" else home / "share"
+    (pref / "BattleTech" / "Revenge Rebuild").mkdir(parents=True)
+    (pref / "BattleTech" / "Revenge Rebuild" / "setup.txt").write_text("game_folder = %s\n" % game)
+    check_env = {k: v for k, v in env.items() if k != "REVENGE_SAVE_DIRECTORY"}
+    check_env.update(RE_KIT_TEST="1", HOME=str(home), CFFIXED_USER_HOME=str(home), APPDATA=str(pref), XDG_DATA_HOME=str(pref))
+    out = start_until(program, check_env, work / "oi-check.err")
+    check((left / "Revenge.exe").exists() and not any("The earlier" in l for l in out) and
+          "setup: old installs: none looked at (a check names no folders)" in out,
+          "break: a check (RE_KIT_TEST) without its own save folder looks at no folder of the machine's (%s)" % out[-3:])
+    shutil.rmtree(str(twins), ignore_errors=True)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--program", required=True)
@@ -141,8 +204,9 @@ def main():
         r = run(a.program, ["--status"], dict(env, REVENGE_SAVE_DIRECTORY=str(work / "picked")))
         st = json.loads(r.stdout) if r.returncode == 0 else {}
         check(st.get("files", {}).get("state") == "ready", "--status after --setup: ready")
+        old_installs(a.program, work, game)
     else:
-        skipped += ["--setup: the test's pick", "--status after --setup"]
+        skipped += ["--setup: the test's pick", "--status after --setup", "the earlier Setups' folders at a start"]
 
     check(stamps(a.program) == set(), "the build carries no release stamp")
     if a.stamped:
