@@ -39,6 +39,19 @@ def stamps(program):
     return set(re.findall(rb"MW3-PROGRAM-VERSION:([^\0]*)\0", Path(program).read_bytes()))
 
 
+def copies_in_reach(program):
+    """The game copies the setup's search would find beside the program (rekit::install_candidates, find_install): its
+    folder and the one above, each looked into two levels down. Any REVENGE.EXE there, named."""
+    found = []
+    here = Path(program).resolve().parent
+    for place in dict.fromkeys([here, here.parent]):
+        for root, dirs, files in os.walk(str(place)):
+            if os.path.relpath(root, str(place)).count(os.sep) >= 2:
+                dirs[:] = []
+            found += [os.path.join(root, f) for f in files if f.lower() == "revenge.exe"]
+    return sorted(set(found))
+
+
 def start_until(program, env, err, seconds=60):
     """A start that plays, stopped once it has said what it did with the earlier Setups' folders (its stderr's lines)."""
     with open(str(err), "w") as out:
@@ -113,10 +126,16 @@ def main():
     work.mkdir(parents=True)
     game = os.environ.get("REVENGE_GAME") or None
     # A copy of the program alone, as a package has it: the build's REVENGE.CFG beside it would name the game folder.
-    (work / "program").mkdir()
-    program = work / "program" / Path(a.program).name
+    # In a folder of its own inside one of its own: the setup's search looks in the program's folder and the one
+    # above, two levels down, where the work folder's copies would answer in the test's place.
+    (work / "program" / "bin").mkdir(parents=True)
+    program = work / "program" / "bin" / Path(a.program).name
     shutil.copy2(a.program, str(program))
     a.program = str(program)
+    near = copies_in_reach(a.program)
+    check(not near, "no copy of the game is in the search's reach of the program%s" % (": " + ", ".join(near) if near else ""))
+    if near:
+        return 1
 
     skipped = []
     for passed, what in served_setup.checks(a.program, os.environ, work / "served", game):

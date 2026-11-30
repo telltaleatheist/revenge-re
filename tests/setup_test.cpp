@@ -33,6 +33,37 @@ namespace
 
 int failures = 0;
 
+// HOME for one call, put back after (the search looks in HOME's Games folders and Wine prefixes; on Windows it reads
+// the registry and the system drive's top, which no variable moves).
+struct Home
+{
+    std::string old;
+    bool had = false;
+    explicit Home(const fs::path &to)
+    {
+        if (const char *o = std::getenv("HOME")) had = true, old = o;
+        fs::create_directories(to);
+        set("HOME", to.string().c_str());
+    }
+    ~Home() { had ? set("HOME", old.c_str()) : unset("HOME"); }
+    static void set(const char *n, const char *v)
+    {
+#if defined(_WIN32)
+        _putenv_s(n, v);
+#else
+        setenv(n, v, 1);
+#endif
+    }
+    static void unset(const char *n)
+    {
+#if defined(_WIN32)
+        _putenv_s(n, "");
+#else
+        unsetenv(n);
+#endif
+    }
+};
+
 void check(bool ok, const std::string &what)
 {
     std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
@@ -140,8 +171,18 @@ void with_game(const fs::path &work, const fs::path &game)
     check(!fs::exists(in.dir + ".new") && !fs::exists(in.dir + ".lock"), "install: nothing left beside it");
     bool searched = true;
     check(setup::find_install("", user.string(), "", &searched) == in.dir && !searched, "find_install: the player's own install");
-    const std::vector<rekit::sdl::CopyRow> rows = setup::copies(in.dir, user.string(), "");
-    check(rows.size() == 1 && rows[0].in_use && rows[0].data == "1.00" && rows[0].missing.empty(), "copies: the install, in use");
+    std::vector<rekit::sdl::CopyRow> rows;
+    {
+        const Home home(work / "copies-home");  // the search's places in a home of the test's, never the machine's
+        rows = setup::copies(in.dir, user.string(), "");
+    }
+#if defined(_WIN32)
+    // The registry and the system drive's top are the machine's: a copy there is listed too, never in use.
+    const bool alone = std::none_of(rows.begin() + (rows.empty() ? 0 : 1), rows.end(), [](const rekit::sdl::CopyRow &r) { return r.in_use; });
+#else
+    const bool alone = rows.size() == 1;
+#endif
+    check(alone && !rows.empty() && rows[0].in_use && rows[0].data == "1.00" && rows[0].missing.empty(), "copies: the install, in use");
     const rekit::Status st = setup::status("", user.string(), "", "9.9.9");
     check(st.state == rekit::Status::kReady && st.where == in.dir && st.data == "1.00" && st.game == "chr", "status: ready");
     const setup::Installed again = setup::install(f, in.dir);
