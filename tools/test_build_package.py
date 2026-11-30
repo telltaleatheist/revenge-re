@@ -561,5 +561,19 @@ class CodePageTests(unittest.TestCase):
                 build_package.check_utf8_code_pages(folder)
 
 
+class OldInstallsSetupTests(unittest.TestCase):
+    """The Setup's old-installs pass (installer.iss ClearOldInstall): every chr Setup wrote a record, so it carries no
+    known-files table and leaves a folder without one; the AppId is a define a Setup twin replaces."""
+
+    def test_no_table_a_folder_without_a_record_stays_and_the_appid_once(self):
+        iss = (ROOT / "tools/package/installer.iss").read_text(encoding="utf-8")
+        self.assertNotIn("known-files.txt", iss)
+        self.assertIn("no record (every Setup of this game wrote one): left there", iss)
+        self.assertIn("procedure ClearOldInstall(const Dir: String; Proven: Boolean);", iss)
+        found = re.findall(r'^#define ReleaseGuid "([0-9A-F-]+)"$', iss, re.M)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(iss.count(found[0]), 1)  # the AppId once: the rest of the Setup by its defines
+
+
 if __name__ == "__main__":
     unittest.main()
