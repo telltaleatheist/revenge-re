@@ -1,5 +1,7 @@
 # Revenge Rebuild
 
+**Website:** [reverse-engineered.com/crescent-hawks-revenge](https://reverse-engineered.com/crescent-hawks-revenge/), with the downloads and the other BattleTech games.
+
 **revenge-re** rebuilds BattleTech: The Crescent Hawks' Revenge (1990, the DOS
 game by Westwood Associates, published by Infocom) for today's Windows, macOS
 and Linux. It is built on
