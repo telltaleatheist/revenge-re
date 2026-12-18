@@ -48,7 +48,8 @@ def copies_in_reach(program):
         for root, dirs, files in os.walk(str(place)):
             if os.path.relpath(root, str(place)).count(os.sep) >= 2:
                 dirs[:] = []
-            found += [os.path.join(root, f) for f in files if f.lower() == "revenge.exe"]
+            found += [os.path.join(root, f) for f in files if f.lower() == "revenge.exe" and
+                      os.path.normcase(os.path.join(root, f)) != os.path.normcase(str(Path(program).resolve()))]
     return sorted(set(found))
 
 
