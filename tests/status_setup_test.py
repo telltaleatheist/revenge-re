@@ -112,6 +112,8 @@ def old_installs(program, work, game):
     check((left / "Revenge.exe").exists() and not any("The earlier" in l for l in out) and
           "setup: old installs: none looked at (a check names no folders)" in out,
           "break: a check (RE_KIT_TEST) without its own save folder looks at no folder of the machine's (%s)" % out[-3:])
+    check((pref / "BattleTech" / "Revenge Rebuild" / "story").is_dir(),
+          "a check without its own save folder keeps its player's folder in the check's home (BT-150): %s" % pref)
     shutil.rmtree(str(twins), ignore_errors=True)
 
 

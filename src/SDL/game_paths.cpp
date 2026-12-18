@@ -29,7 +29,23 @@ const char *GamePaths_WriteDirectory(void)
         char *preferences = NULL;
         size_t length;
 
-        if (chosen == NULL || chosen[0] == '\0')
+#if defined(_WIN32)
+        /* BT-150 */
+        const char *check = SDL_getenv("RE_KIT_TEST");
+        const int checking = (chosen == NULL || chosen[0] == '\0') && check != NULL && check[0] != '\0';
+        char *checked = NULL;
+        if (checking)
+        {
+            const char *appData = SDL_getenv("APPDATA");
+            if (appData == NULL || appData[0] == '\0' ||
+                SDL_asprintf(&checked, "%s\\%s\\%s\\", appData, SuiteFolderName, ApplicationName) < 0)
+                checked = NULL;
+            chosen = checked;
+        }
+#else
+        const int checking = 0;
+#endif
+        if (!checking && (chosen == NULL || chosen[0] == '\0'))
             chosen = preferences = SDL_GetPrefPath(SuiteFolderName, ApplicationName);
         writeDirectoryState = -1;
         length = chosen != NULL ? strlen(chosen) : 0;
@@ -42,6 +58,9 @@ const char *GamePaths_WriteDirectory(void)
                 writeDirectoryState = 1;
         }
         SDL_free(preferences);
+#if defined(_WIN32)
+        SDL_free(checked);
+#endif
     }
     return writeDirectoryState == 1 ? writeDirectory : NULL;
 }
