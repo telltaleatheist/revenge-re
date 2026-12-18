@@ -6,9 +6,9 @@
 //
 //   setup_test WORK_DIR
 
-#if !defined(_WIN32)
 #include "own_home.h"
 #include "rekit/family.h"
+#if !defined(_WIN32)
 #include <sys/stat.h>
 #endif
 #include "Setup/FileCheck.h"
