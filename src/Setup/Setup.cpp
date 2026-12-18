@@ -373,6 +373,11 @@ rekit::SearchHints hints()
     for (const char *p : parents)
         for (const char *n : names) h.other_folders.push_back(std::string(p) + n);
     h.drop_in = true;
+    // BT-103: the download the catalog names (its "original"); no disc, so no drive look, and on the Mac no look in
+    // Downloads: the game downloads its files itself when none are found.
+    h.known_files = { { "BattleTech_-_The_Crescent_Hawks_Revenge_1990.zip", 1352026 } };
+    h.scan_drives = false;
+    h.mac_downloads = false;
     return h;
 }
 
