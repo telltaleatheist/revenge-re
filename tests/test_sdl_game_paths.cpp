@@ -74,6 +74,8 @@ int main(int argc, char **argv)
             return 2;
         dir = GamePaths_WriteDirectory();
         length = dir != NULL ? strlen(dir) : 0;
+        if (dir != NULL && strncmp(home, "/private/", 9) == 0 && strncmp(dir, "/private/", 9) != 0)
+            home += 8;
         SDL_Log("family_folder: %s", dir != NULL ? dir : "(none)");
         return dir != NULL && strncmp(dir, home, strlen(home)) == 0 && length > tail &&
                        (strcmp(dir + length - tail, mine) == 0 || strcmp(dir + length - tail, windows) == 0)
