@@ -4,6 +4,18 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.3.0 - [DATE]
+
+- A start screen of about five seconds before the game's first picture names
+  the keys that open the setup and the settings menu; any key, click or pad
+  button skips it (the kit's `splash_seconds`, 5 by default).
+- Windows: an update waits out a file Windows holds for a moment (up to about
+  11 seconds) instead of failing, and the update's helper holds none of the
+  game's files open.
+- Installs and updates check files with the system's own checksum code on the
+  Mac and Windows; a Mac update doesn't check its disk image a second time.
+- Kit 0c3c338, the 2.5.4 freeze.
+
 ## 1.2.0 - 2026-12-01
 
 - Release files named `Revenge-v<X.Y.Z>-<platform>` and
