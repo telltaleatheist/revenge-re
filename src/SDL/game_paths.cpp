@@ -4,6 +4,8 @@
 
 #include "revenge/debug.h"
 
+#include "rekit/family.h"
+
 #include <SDL3/SDL.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -14,9 +16,6 @@ enum
     GAME_PATH_CAPACITY = 1024
 };
 
-/* Every game of the suite keeps its folder under BattleTech. The product's
- * name is settled before packaging; this is the one place it is spelled. */
-static const char SuiteFolderName[] = "BattleTech";
 static const char ApplicationName[] = "Revenge Rebuild";
 static char writeDirectory[GAME_PATH_CAPACITY];
 static int writeDirectoryState;     /* 0 not yet, 1 ready, -1 unavailable */
@@ -38,7 +37,7 @@ const char *GamePaths_WriteDirectory(void)
         {
             const char *appData = SDL_getenv("APPDATA");
             if (appData == NULL || appData[0] == '\0' ||
-                SDL_asprintf(&checked, "%s\\%s\\%s\\", appData, SuiteFolderName, ApplicationName) < 0)
+                SDL_asprintf(&checked, "%s\\%s\\%s\\", appData, rekit::family().folder, ApplicationName) < 0)
                 checked = NULL;
             chosen = checked;
         }
@@ -46,7 +45,7 @@ const char *GamePaths_WriteDirectory(void)
         const int checking = 0;
 #endif
         if (!checking && (chosen == NULL || chosen[0] == '\0'))
-            chosen = preferences = SDL_GetPrefPath(SuiteFolderName, ApplicationName);
+            chosen = preferences = SDL_GetPrefPath(rekit::family().folder, ApplicationName);
         writeDirectoryState = -1;
         length = chosen != NULL ? strlen(chosen) : 0;
         if (length > 0 && length + 2 < sizeof(writeDirectory))

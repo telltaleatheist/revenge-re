@@ -918,7 +918,7 @@ if(CHR_BUILD_SDL)
         src/SDL/map_dump.cpp)
     # The backend names the game's data, declared beside the preserved source.
     target_include_directories(chr_sdl_backend PUBLIC src/SDL include PRIVATE src/Original)
-    target_link_libraries(chr_sdl_backend PUBLIC ${CHR_SDL_TARGET} chr_audio)
+    target_link_libraries(chr_sdl_backend PUBLIC ${CHR_SDL_TARGET} chr_audio rekit_core)  # rekit::family()
     chr_strict(chr_sdl_backend)
     # The backend names the runtime's data objects (map_dump.cpp), and the
     # runtime calls the backend, so a program links the two as one group:
@@ -1070,7 +1070,7 @@ if(CHR_BUILD_SDL)
         chr_strict(revenge_stamped)
         add_executable(test_setup tests/setup_test.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup PRIVATE chr_setup rekit_test_build)
-        target_include_directories(test_setup SYSTEM PRIVATE extern/re-kit/tests)  # own_home.h under the kit's warnings
+        target_include_directories(test_setup PRIVATE extern/re-kit/tests)
         if(WIN32 AND MSVC)
             target_sources(test_setup PRIVATE tools/package/chr.manifest)  # the program's code page: UTF-8 paths
         endif()
@@ -1079,7 +1079,7 @@ if(CHR_BUILD_SDL)
         # Earlier Setups' folders (src/Setup/OldInstalls.h): the folders, the AppId, twins through the kit.
         add_executable(test_old_installs tests/old_installs_test.cpp)
         target_link_libraries(test_old_installs PRIVATE chr_setup rekit_test_build)
-        target_include_directories(test_old_installs SYSTEM PRIVATE extern/re-kit/tests)  # own_home.h under the kit's warnings
+        target_include_directories(test_old_installs PRIVATE extern/re-kit/tests)
         chr_strict(test_old_installs)
         add_test(NAME setup.old_installs COMMAND test_old_installs ${CMAKE_CURRENT_BINARY_DIR}/old_installs_work)
         if(Python3_Interpreter_FOUND)
@@ -1095,7 +1095,7 @@ if(CHR_BUILD_SDL)
             src/SDL/setup_host.cpp src/SDL/kit_menu.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup_download PRIVATE
             ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)
-        target_include_directories(test_setup_download SYSTEM PRIVATE
+        target_include_directories(test_setup_download PRIVATE
             extern/re-kit/tests extern/re-kit/third_party)
         chr_strict(test_setup_download)
         add_test(NAME setup.download COMMAND test_setup_download
