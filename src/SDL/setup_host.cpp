@@ -18,7 +18,9 @@
 #include <rekit/sdl/pickers.h>
 #include <rekit/sdl/setup_screen.h>
 #include <rekit/sdl/setup_serve.h>
+#include <rekit/sdl/uninstall_serve.h>
 #include <rekit/sdl/update.h>
+#include <rekit/sdl/update_serve.h>
 #include <rekit/sources.h>
 #include <rekit/status.h>
 
@@ -557,6 +559,10 @@ int print_status()
     if (st.state == rekit::Status::kReady && st.note.empty()) st.note = setup::files_status_note(setup::check_folder(st.where));
     st.setup = rekit::sdl::served_setup(kit_game(user, "", true));  // kServedShared when it answers --shared
     st.play = rekit::kPlayOptions;
+    rekit::InstallKind kind;
+    const rekit::sdl::UpdateSource src = SetupHost_UpdateSource(&kind);
+    st.update = rekit::sdl::served_update(src), st.update_failed = rekit::sdl::update_failed_words(src);
+    st.uninstall = rekit::sdl::served_uninstall();
     std::printf("%s\n", rekit::status_json(st).c_str());
     std::fflush(stdout);
     return 0;
@@ -812,6 +818,15 @@ try
     if (args.size() >= 2 && args[0] == "--setup" && rekit::sdl::serves_setup({ args.begin() + 1, args.end() }))
         return serve({ args.begin() + 1, args.end() });
     if (args.size() == 1 && args[0] == "--status") return print_status();
+    // The launcher's --update and --uninstall (BT-99), answered on stdout alone, as --status.
+    if (rekit::sdl::serves_update(args) || rekit::sdl::serves_uninstall(args))
+    {
+        rekit::InstallKind kind;
+        const rekit::sdl::UpdateSource src = SetupHost_UpdateSource(&kind);
+        const std::vector<std::string> rest(args.begin() + 1, args.end());
+        return rekit::sdl::serves_update(args) ? rekit::sdl::serve_update(src, kind, setup::user_folder(), rest)
+                                               : rekit::sdl::serve_uninstall(src, kind, setup::user_folder(), rest);
+    }
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "-h")) return usage(stdout, name), 0;
     // A Mac app run from directly in /Applications or ~/Applications: moved into its game folder in the family folder
     // and started again from there, once (the kit's DESIGN.md, Existing installs). Only a player's plain start

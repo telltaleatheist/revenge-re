@@ -1095,6 +1095,17 @@ if(CHR_BUILD_SDL)
         chr_strict(test_setup_download)
         add_test(NAME setup.download COMMAND test_setup_download
             ${CMAKE_CURRENT_BINARY_DIR}/setup_download_work)
+        # The launcher's --update and --uninstall on its own copy (BT-99), from a local catalog signed by the kit's
+        # test key.
+        if(NOT WIN32)
+            add_executable(test_launcher_verbs tests/launcher_verbs_test.cpp
+                src/SDL/setup_host.cpp src/SDL/kit_menu.cpp src/Setup/BuildTag.cpp)
+            target_link_libraries(test_launcher_verbs PRIVATE
+                ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)
+            target_include_directories(test_launcher_verbs PRIVATE extern/re-setup-kit/tests extern/re-setup-kit/third_party)
+            chr_strict(test_launcher_verbs)
+            add_test(NAME setup.launcher_verbs COMMAND test_launcher_verbs ${CMAKE_CURRENT_BINARY_DIR}/launcher_verbs_work)
+        endif()
     endif()
     add_custom_command(TARGET Revenge POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

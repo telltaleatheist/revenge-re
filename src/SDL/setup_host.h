@@ -1,6 +1,7 @@
 #ifndef REVENGE_SDL_SETUP_HOST_H
 #define REVENGE_SDL_SETUP_HOST_H
 #include <rekit/sdl/setup_screen.h>
+#include <rekit/sdl/update.h>
 #include <rekit/update.h>
 #include <string>
 #include <vector>
@@ -49,6 +50,9 @@ std::string SetupHost_StartNote();
 /* How this program was installed, from where it runs, and the release file an update installs from (the packages
  * tools/build_package.py makes). A build in its tree, or one with no release tag, is never updated. */
 rekit::InstallKind SetupHost_InstallKind(std::string *file);
+/* Where updates come from and what they keep (src/SDL/kit_menu.cpp): the in-game menu's, and the launcher's
+ * --update and --uninstall (the kit's rekit/sdl/update_serve.h, uninstall_serve.h). `kind`: this copy's. */
+rekit::sdl::UpdateSource SetupHost_UpdateSource(rekit::InstallKind *kind);
 /* What stays in the game's folder across a folder update: the kit's own list and REVENGE.CFG. */
 std::vector<std::string> SetupHost_Stay();
 /* The game's folder's install/ (rekit::game_location, the kit's DESIGN.md "Where a game lives"): where the setup puts

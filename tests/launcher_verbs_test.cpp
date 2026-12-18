@@ -1,0 +1,136 @@
+// The launcher's --update and --uninstall on a copy it installed (BT-99; the kit's rekit/sdl/update_serve.h and
+// uninstall_serve.h), with this game's update source (SetupHost_UpdateSource): "update": 2 and "uninstall": 1 in its
+// status; the update installs a stand-in release from a local catalog signed by the kit's test key (file:// for
+// https://) and rewrites the launcher's record; the removal takes the copy and the record and keeps the saves.
+//
+//   launcher_verbs_test WORK_DIR
+
+#include "SDL/setup_host.h"
+#include "file_url.h"
+#include "test_keys.h"
+
+#include <rekit/hash.h>
+#include <rekit/program_record.h>
+#include <rekit/sdl/uninstall_serve.h>
+#include <rekit/sdl/update_serve.h>
+#include <rekit/status.h>
+
+#include <SDL3/SDL.h>
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+namespace fs = std::filesystem;
+
+namespace
+{
+
+int failures = 0;
+
+void check(bool ok, const std::string &what)
+{
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
+    if (!ok) ++failures;
+}
+
+void put(const fs::path &p, const std::string &text)
+{
+    fs::create_directories(p.parent_path());
+    std::ofstream(p, std::ios::binary) << text;
+}
+
+std::string read(const fs::path &p)
+{
+    std::ifstream f(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+std::string sha(const std::string &s)
+{
+    return rekit::sha256_hex(reinterpret_cast<const uint8_t *>(s.data()), s.size());
+}
+
+}  // namespace
+
+int main(int argc, char **argv)
+{
+    if (argc != 2) return std::fprintf(stderr, "usage: launcher_verbs_test WORK_DIR\n"), 2;
+    const fs::path work = fs::absolute(argv[1]);
+    fs::remove_all(work);
+    const fs::path user = work / "user", folder = work / "games" / "Revenge Rebuild", app = folder / "Revenge.AppImage";
+    fs::create_directories(user);
+    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "REVENGE_SAVE_DIRECTORY", user.string().c_str(), true);
+    // A release chr-v1.3.0 in one home, its sums signed.
+    const std::string file = "Revenge-{tag}-x86_64.AppImage", named = rekit::release_file_name(file, "chr-v1.3.0"), payload = "the new program";
+    const fs::path rel = work / "home" / "chr-v1.3.0";
+    const std::string sums = sha(payload) + "  " + named + "\n";
+    put(rel / named, payload), put(rel / "SHA256SUMS", sums), put(rel / "SHA256SUMS.sig", test_keys::sign(sums, 1));
+    std::string assets;
+    for (const std::string &f : { named, std::string("SHA256SUMS"), std::string("SHA256SUMS.sig") })
+        assets += std::string(assets.empty() ? "" : ",") + "{\"name\": \"" + f + "\", \"size\": " + std::to_string(fs::file_size(rel / f)) +
+            ", \"browser_download_url\": \"" + file_url(rel / f) + "\"}";
+    put(work / "home" / "revenge-re.json", "[{\"tag_name\": \"chr-v1.3.0\", \"body\": \"New.\", \"assets\": [" + assets + "]}]");
+    const std::string cat = "{\"catalog\": 1, \"homes\": [{\"key\": \"gh\", \"releases\": \"" + file_url(work / "home" / "{repo}.json") +
+        "\", \"order\": 1}], \"games\": []}";
+    put(work / "catalog.json", cat), put(work / "catalog.json.sig", test_keys::sign(cat, 1));
+
+    rekit::InstallKind kind;
+    rekit::sdl::UpdateSource src = SetupHost_UpdateSource(&kind);
+    check(src.recipe.key == "chr" && src.recipe.tag_prefix == "chr-v" && src.updates_launchers_copy, "the game's source takes the launcher's copies");
+    check(rekit::sdl::served_uninstall() == rekit::kServedUninstall, "its status says uninstall 1");
+    // As a release build installed by the launcher has it: the release's tag, the AppImage's file, the stand-in catalog.
+    src.recipe.repo = "revenge-re", src.recipe.tag = "chr-v1.2.0", src.recipe.file = file, src.recipe.kind = rekit::InstallKind::kAppImage;
+    src.catalogs = { file_url(work / "catalog.json") }, src.keys = { test_keys::public_key(1) };
+    src.temp = (work / "temp").string(), src.allow_file = true, src.no_restart = true, src.target = app.string();
+    check(rekit::sdl::served_update(src) == rekit::kServedUpdateLauncherCopy, "its status says update 2");
+    put(app, "the old program"), put(folder / rekit::kInstalledMark, "game=chr\ntag=chr-v1.2.0\nfile=x\nsha256=x\nfrom=github\n");
+    put(user / "SAVEGAME.DAT", "progress"), put(user / "settings.txt", "send_counts = off\n");
+    // The in-game UPDATE NOW on the same source (no launcher asking): the launcher's copy refused, nothing changed; a
+    // copy of the player's own (no record above it) updated.
+    {
+        std::string counts, error, got;
+        bool github = false, cancelled = false;
+        const rekit::UpdateCheck c = rekit::sdl::check_update(src, &counts, nullptr);
+        check(c.kind == rekit::UpdateCheck::kNewer && c.tag == "chr-v1.3.0", "the in-game check finds chr-v1.3.0");
+        check(rekit::sdl::update_blocked(src, rekit::InstallKind::kAppImage).find("from the launcher") != std::string::npos,
+            "the in-game UPDATE NOW refuses the launcher's copy");
+        const std::string dir = rekit::sdl::update_dir(src.temp, src.recipe.key, &error);
+        const bool downloaded = rekit::sdl::download_update(src, c, dir, nullptr, &got, &github, &error, &cancelled);
+        rekit::sdl::UpdateInstall r = rekit::sdl::install_update(src, rekit::InstallKind::kAppImage, user.string(), got, github, c.tag, counts);
+        check(downloaded && !r.quit && read(app) == "the old program" && read(folder / rekit::kInstalledMark).find("tag=chr-v1.2.0\n") != std::string::npos,
+            "its install refuses it too: the copy and the record unchanged (" + r.words + ")");
+        rekit::sdl::UpdateSource own = src;
+        const fs::path mine = work / "mine" / "Revenge.AppImage";
+        put(mine, "the player's old program");
+        own.target = mine.string();
+        check(rekit::sdl::update_blocked(own, rekit::InstallKind::kAppImage).empty(), "a copy of the player's own isn't refused");
+        const bool again = rekit::sdl::download_update(own, c, dir, nullptr, &got, &github, &error, &cancelled);
+        r = rekit::sdl::install_update(own, rekit::InstallKind::kAppImage, user.string(), got, github, c.tag, counts);
+        check(again && r.quit && read(mine) == payload, "the in-game UPDATE NOW updates a copy of the player's own");
+    }
+    std::fflush(stdout);
+    int code = rekit::sdl::serve_update(src, rekit::InstallKind::kAppImage, user.string(), { "--to", "chr-v1.3.0" });
+    const std::string mark = read(folder / rekit::kInstalledMark);
+    check(code == 0 && read(app) == payload, "--update --to chr-v1.3.0 installs the release over the launcher's copy (exit " + std::to_string(code) + ")");
+    check(mark.find("tag=chr-v1.3.0\n") != std::string::npos && mark.find("file=" + named + "\n") != std::string::npos &&
+            mark.find("sha256=" + sha(payload) + "\n") != std::string::npos && mark.find("from=github\n") != std::string::npos,
+        "the launcher's record says the new release, its other lines kept");
+    check(read(user / "SAVEGAME.DAT") == "progress", "the save stays across the update");
+    std::fflush(stdout);
+    code = rekit::sdl::serve_uninstall(src, rekit::InstallKind::kAppImage, user.string(), {});
+    check(code == 0 && !fs::exists(app) && !fs::exists(folder / rekit::kInstalledMark), "--uninstall removes the copy and the record (exit " + std::to_string(code) + ")");
+    check(read(user / "SAVEGAME.DAT") == "progress" && fs::exists(user / "settings.txt"), "--uninstall keeps the saves and settings");
+    // A copy the launcher didn't install: refused, nothing touched.
+    put(work / "loose" / "Revenge.AppImage", "the player's copy");
+    src.target = (work / "loose" / "Revenge.AppImage").string();
+    std::fflush(stdout);
+    code = rekit::sdl::serve_uninstall(src, rekit::InstallKind::kAppImage, user.string(), { "--remove-saves" });
+    check(code == 2 && read(work / "loose" / "Revenge.AppImage") == "the player's copy" && fs::exists(user / "SAVEGAME.DAT"),
+        "a copy the launcher didn't install is refused, the saves untouched");
+    std::printf("%d failed\n", failures);
+    if (!failures) fs::remove_all(work);
+    return failures ? 1 : 0;
+}
