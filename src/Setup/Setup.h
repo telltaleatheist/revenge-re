@@ -1,4 +1,4 @@
-// The Crescent Hawks' Revenge's setup recipe for re-setup-kit (extern/re-setup-kit,
+// The Crescent Hawks' Revenge's setup recipe for re-kit (extern/re-kit,
 // DESIGN.md there): what a copy of the 1990 DOS game is, where it may be, how
 // it is copied into the player's folder, and the launcher contract's
 // --status and --setup --copies. The kit knows no game; everything Revenge's
@@ -6,6 +6,7 @@
 // their size and SHA-256 alone.
 #pragma once
 
+#include <rekit/family.h>
 #include <rekit/family_folder.h>
 #include <rekit/sdl/setup_screen.h>
 #include <rekit/search.h>
@@ -34,7 +35,6 @@ inline constexpr const char *kOriginalCatalogs[] = {
 inline constexpr const char *kCatalogKey = "4e2d26a76ab9f92876ca86aa915b9d61de1ed93b854610be07c70179136bfced";
 // The player's folder (saves, settings.txt, story/): SDL's per-user folder for these names
 // (src/SDL/game_paths.cpp spells the same two), under the family's folder.
-inline constexpr const char *kOrganisation = rekit::kFamilyOrg;
 inline constexpr const char *kApplication = "Revenge Rebuild";
 // In the player's folder: the game folder the setup chose, one "game_folder = <path>" line.
 inline constexpr const char *kSetupFile = "setup.txt";
@@ -47,7 +47,7 @@ inline constexpr uint64_t kMaxGameBytes = uint64_t(256) << 20;
 // (%APPDATA%, ~/Library/Application Support, $XDG_DATA_HOME or ~/.local/share), WITHOUT making it: --status
 // writes nothing. "" when the platform's base cannot be found.
 std::string pref_folder(const char *organisation, const char *application);
-// The player's folder: REVENGE_SAVE_DIRECTORY, else pref_folder(kOrganisation, kApplication). Not made here.
+// The player's folder: REVENGE_SAVE_DIRECTORY, else pref_folder(rekit::family().folder, kApplication). Not made here.
 std::string user_folder();
 // <user folder>/install: where the setup puts the game's files unless the player picks another folder.
 std::string default_install(const std::string &user);

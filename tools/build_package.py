@@ -8,7 +8,7 @@ test build. The files are named Revenge-v<X.Y.Z>-<platform> and Revenge-Setup-v<
 (Revenge-LABEL-<platform> and Revenge-Setup-LABEL.exe for any other label). On Windows it makes Revenge-v<X.Y.Z>-win64.zip
 (and with --installer the Inno Setup installer, Revenge-Setup-v<X.Y.Z>.exe); on a Mac the universal app and
 Revenge-v<X.Y.Z>-mac.dmg (macOS 12 and later), with its flat old-name image CHR-Rebuild-LABEL-mac.dmg, signed and
-notarized through re-setup-kit's tools/macos/sign_notarize.sh, or signed ad hoc with RE_ALLOW_UNSIGNED=1 for a build
+notarized through re-kit's tools/macos/sign_notarize.sh, or signed ad hoc with RE_ALLOW_UNSIGNED=1 for a build
 not for release; on Linux Revenge-v<X.Y.Z>-linux-x86_64.tar.gz and Revenge-v<X.Y.Z>-x86_64.AppImage (with
 --appimage-tools, the folder tools/deps/get_appimage_tools.sh fills). Each gets a .sha256 beside it;
 tools/package/old_names.py adds the old names released copies ask for, and tools/package/sums.py writes the release's
@@ -60,7 +60,7 @@ SHOTS = None
 # Our data beside the program: each folder must hold JSON files.
 DATA_FOLDERS = ("data/rules", "data/ui", "data/start", "data/sound", "data/music")
 MAC_ARCHITECTURES = ("x86_64", "arm64")
-SIGNER = "extern/re-setup-kit/tools/macos/sign_notarize.sh"
+SIGNER = "extern/re-kit/tools/macos/sign_notarize.sh"
 
 README = """Revenge Rebuild
 
@@ -319,9 +319,9 @@ def stage_common(root, build, resources, first_open=""):
         shutil.copy2(source, notices / source.name)
     archive_licences(build, notices)
     # SDL, linked in, and hidapi, which SDL compiles in under its BSD-style licence; the setup kit and its own
-    # third-party code (re-setup-kit THIRD-PARTY.md), with the SIL Open Font License of the Saira Condensed fonts its
+    # third-party code (re-kit THIRD-PARTY.md), with the SIL Open Font License of the Saira Condensed fonts its
     # screens draw with (the kit's REKIT_NOTICE_FILES); the music's synthesiser. A package without them is refused.
-    kit = root / "extern/re-setup-kit"
+    kit = root / "extern/re-kit"
     for name, source in [("SDL-LICENSE.txt", sdl / "LICENSE.txt"), ("hidapi-LICENSE-bsd.txt", sdl / "src/hidapi/LICENSE-bsd.txt"),
                          ("re-setup-kit-LICENSE", kit / "LICENSE"), ("re-setup-kit-OFL.txt", kit / "assets/OFL.txt"),
                          ("stb-LICENSE", kit / "third_party/stb/LICENSE"),
@@ -335,7 +335,7 @@ def stage_common(root, build, resources, first_open=""):
     shutil.copy2(root / "config" / KIT_SETTINGS, resources / KIT_SETTINGS)
 
 
-# The setup kit's settings for this game (re-setup-kit DESIGN.md, Settings; config/): read from MenuHooks::program_dir,
+# The setup kit's settings for this game (re-kit DESIGN.md, Settings; config/): read from MenuHooks::program_dir,
 # so beside the program, in a Mac app's Contents/Resources and at an AppImage's AppDir top, and in the files record.
 KIT_SETTINGS = "setup-kit-settings.json"
 
@@ -350,7 +350,7 @@ def check_kit_settings(folder):
         raise RuntimeError(f"{folder / KIT_SETTINGS}: not this game's report page and catalogs")
 
 
-# CHECK MY FILES' record of the program (re-setup-kit include/rekit/manifest.h): sha256sum's format, at the top of
+# CHECK MY FILES' record of the program (re-kit include/rekit/manifest.h): sha256sum's format, at the top of
 # the folder it covers. The program reads it from MenuHooks::program_dir (src/SDL/kit_menu.cpp): the program's own
 # folder; a Mac app's Contents/Resources, as codesign refuses a plain file at the top of Contents and the signature
 # seals Info.plist and the Mach-Os anyway; an AppImage's AppDir.
@@ -360,7 +360,7 @@ RECORD = "rebuild-files.sha256"
 def write_record(root, folder):
     """The record of `folder`, by the kit's tools/files_manifest.py: on the finished folder, before anything seals it
     (the zip, the Setup, the tarball, the AppImage, codesign)."""
-    run(sys.executable, "-I", root / "extern/re-setup-kit/tools/files_manifest.py", folder)
+    run(sys.executable, "-I", root / "extern/re-kit/tools/files_manifest.py", folder)
 
 
 def check_record(folder):

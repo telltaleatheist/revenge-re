@@ -463,7 +463,7 @@ class ProgramRecord(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, build_package.KIT_SETTINGS):
                 build_package.check_kit_settings(folder)
             (folder / build_package.KIT_SETTINGS).write_bytes(
-                (ROOT / "extern/re-setup-kit/assets" / build_package.KIT_SETTINGS).read_bytes())
+                (ROOT / "extern/re-kit/assets" / build_package.KIT_SETTINGS).read_bytes())
             with self.assertRaisesRegex(RuntimeError, "not this game's"):
                 build_package.check_kit_settings(folder)
 

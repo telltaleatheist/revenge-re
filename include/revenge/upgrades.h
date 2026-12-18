@@ -49,7 +49,7 @@ int Upgrades_LineShown(void);
  * (the host's settings, src/SDL/settings.cpp); Upgrades_Save calls it. */
 void Upgrades_SetSaver(void (*saver)(void));
 void Upgrades_Save(void);
-/* The setup menu over the game (re-setup-kit's, src/SDL/kit_menu.cpp): what
+/* The setup menu over the game (re-kit's, src/SDL/kit_menu.cpp): what
  * opens it, set by the host when there is one. The page shows its SETUP
  * MENU line only then (never under the harness, where there is none). */
 void Upgrades_SetSetupMenu(void (*open)(void));

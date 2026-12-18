@@ -224,7 +224,7 @@ std::string user_folder()
 {
     const std::string configured = env("REVENGE_SAVE_DIRECTORY");
     if (!configured.empty()) return with_slash(configured);
-    return pref_folder(kOrganisation, kApplication);
+    return pref_folder(rekit::family().folder, kApplication);
 }
 
 std::string default_install(const std::string &user)

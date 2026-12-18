@@ -257,7 +257,7 @@ std::string describe(const rekit::Found &f)
 }
 
 // Revenge on the kit's screens: its title and the rebuild's own badge (data/setup/badge.png;
-// tools/package/ICONS.md). The look is the kit's, the same in every game (re-setup-kit one_look). Nothing in it is the
+// tools/package/ICONS.md). The look is the kit's, the same in every game (re-kit one_look). Nothing in it is the
 // original game's.
 rekit::sdl::Theme theme()
 {

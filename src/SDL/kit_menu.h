@@ -3,7 +3,7 @@
 #include <SDL3/SDL.h>
 
 /*
- * re-setup-kit's setup menu over the running game (extern/re-setup-kit,
+ * re-kit's setup menu over the running game (extern/re-kit,
  * rekit/sdl/game_menu.h; DESIGN.md there, "The menu inside a game"): Shift +
  * Alt + F1 (Cmd + Shift + F1 on a Mac), or the UPGRADES page's Setup menu
  * line. Nothing of it is the original's: the DOS game had none. There is no

@@ -975,7 +975,7 @@ if(CHR_BUILD_SDL)
         COMMENT "Cutting the music soundfont from FluidR3 GM" VERBATIM)
     add_custom_target(chr_soundfont DEPENDS "${CHR_SOUNDFONT}")
 
-    # The shared setup kit (extern/re-setup-kit, a submodule; DESIGN.md
+    # The shared setup kit (extern/re-kit, a submodule; DESIGN.md
     # there): finding the player's copy in a folder or an archive, the setup
     # screen and the launcher contract (--status, --setup). It reads archives
     # through libarchive with zlib and liblzma: packages build them static
@@ -1006,8 +1006,8 @@ if(CHR_BUILD_SDL)
             /usr/local/opt/libarchive/include /usr/local/opt/libarchive/lib)
         message(STATUS "Setup reads folders only: tools/deps/build_archive.sh builds the archive libraries")
     endif()
-    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/re-setup-kit/CMakeLists.txt")
-        message(FATAL_ERROR "extern/re-setup-kit is missing: git submodule update --init")
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/re-kit/CMakeLists.txt")
+        message(FATAL_ERROR "extern/re-kit is missing: git submodule update --init")
     endif()
     # The kit's SDL layer asks for SDL3::SDL3; ours is the static library.
     if(NOT TARGET SDL3::SDL3)
@@ -1015,7 +1015,7 @@ if(CHR_BUILD_SDL)
         target_link_libraries(chr_sdl3_for_kit INTERFACE ${CHR_SDL_TARGET})
         add_library(SDL3::SDL3 ALIAS chr_sdl3_for_kit)
     endif()
-    add_subdirectory(extern/re-setup-kit "${CMAKE_CURRENT_BINARY_DIR}/re-setup-kit")
+    add_subdirectory(extern/re-kit "${CMAKE_CURRENT_BINARY_DIR}/re-kit")
     # A release's tag (chr-vX.Y.Z), stamped in the program for the launcher
     # (src/Setup/BuildTag.cpp); empty otherwise.
     set(CHR_RELEASE_TAG "" CACHE STRING "The release's tag, chr-vX.Y.Z (release packages set it)")
@@ -1030,7 +1030,7 @@ if(CHR_BUILD_SDL)
         src/Setup/GameFilesTable.cpp
         src/Setup/OldInstalls.cpp)
     target_include_directories(chr_setup PUBLIC src)
-    target_link_libraries(chr_setup PUBLIC rekit rekit_sdl)
+    target_link_libraries(chr_setup PUBLIC rekit_core rekit_sdl_core)
     if(WIN32)
         target_link_libraries(chr_setup PUBLIC shell32 ole32)  # SHGetKnownFolderPath, CoTaskMemFree
     endif()
@@ -1070,11 +1070,13 @@ if(CHR_BUILD_SDL)
         chr_strict(revenge_stamped)
         add_executable(test_setup tests/setup_test.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup PRIVATE chr_setup rekit_test_build)
+        target_include_directories(test_setup SYSTEM PRIVATE extern/re-kit/tests)  # own_home.h under the kit's warnings
         chr_strict(test_setup)
         add_test(NAME setup.recipe COMMAND test_setup ${CMAKE_CURRENT_BINARY_DIR}/setup_work)
         # Earlier Setups' folders (src/Setup/OldInstalls.h): the folders, the AppId, twins through the kit.
         add_executable(test_old_installs tests/old_installs_test.cpp)
         target_link_libraries(test_old_installs PRIVATE chr_setup rekit_test_build)
+        target_include_directories(test_old_installs SYSTEM PRIVATE extern/re-kit/tests)  # own_home.h under the kit's warnings
         chr_strict(test_old_installs)
         add_test(NAME setup.old_installs COMMAND test_old_installs ${CMAKE_CURRENT_BINARY_DIR}/old_installs_work)
         if(Python3_Interpreter_FOUND)
@@ -1090,8 +1092,8 @@ if(CHR_BUILD_SDL)
             src/SDL/setup_host.cpp src/SDL/kit_menu.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup_download PRIVATE
             ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)
-        target_include_directories(test_setup_download PRIVATE
-            extern/re-setup-kit/tests extern/re-setup-kit/third_party)
+        target_include_directories(test_setup_download SYSTEM PRIVATE
+            extern/re-kit/tests extern/re-kit/third_party)
         chr_strict(test_setup_download)
         add_test(NAME setup.download COMMAND test_setup_download
             ${CMAKE_CURRENT_BINARY_DIR}/setup_download_work)
@@ -1100,7 +1102,7 @@ if(CHR_BUILD_SDL)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_SOURCE_DIR}/config/REVENGE.CFG
             $<TARGET_FILE_DIR:Revenge>/REVENGE.CFG
-        # The setup kit's settings for this game (re-setup-kit DESIGN.md, Settings), read beside the program.
+        # The setup kit's settings for this game (re-kit DESIGN.md, Settings), read beside the program.
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_SOURCE_DIR}/config/setup-kit-settings.json
             $<TARGET_FILE_DIR:Revenge>/setup-kit-settings.json

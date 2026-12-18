@@ -7,7 +7,7 @@
 
 /*
  * The program's side of the setup (src/Setup/Setup.h is the recipe): the
- * launcher contract of re-setup-kit (extern/re-setup-kit, DESIGN.md there),
+ * launcher contract of re-kit (extern/re-kit, DESIGN.md there),
  * the launcher's start options, and the game folder a start plays from.
  * Nothing here is the original's: the DOS game was started from its own
  * folder by hand.

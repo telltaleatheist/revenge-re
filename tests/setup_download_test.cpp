@@ -7,6 +7,8 @@
 //
 //   setup_download_test WORK_DIR
 
+#include "own_home.h"
+#include "rekit/family.h"
 #include "SDL/setup_host.h"
 #include "Setup/Setup.h"
 #include "test_keys.h"
@@ -194,7 +196,7 @@ void download(const fs::path &work, const char *game)
     const rekit::sdl::SetupResult r = rekit::sdl::run_setup(g, rekit::sdl::Theme{}, o);
 
     check(has(log, "start: no copy found on this computer"), "a fresh setup searched this computer first");
-    // No copy found: the originals are fetched at once, the player's own copy offered instead (re-setup-kit 44d99aa).
+    // No copy found: the originals are fetched at once, the player's own copy offered instead (re-kit 44d99aa).
     check(has(log, "screen asking: USE MY OWN COPY INSTEAD, CANCEL"), "no copy found: the download started, own copy offered");
     check(has(log, "work: GETTING THE ORIGINAL GAME FILES") && has(log, "original: downloaded Revenge_1990.zip"),
         "fetched from the catalog's source");
@@ -204,7 +206,7 @@ void download(const fs::path &work, const char *game)
         check(r.exit == rekit::kSetupReady &&
                 setup::check_install(setup::default_install(user.string())).state == rekit::Status::kReady,
             "the download installed, ready");
-        // The install's record of its own files (re-setup-kit, setup_ops.cpp install(): the last stage, "Recording
+        // The install's record of its own files (re-kit, setup_ops.cpp install(): the last stage, "Recording
         // the files"), which the setup menu's CHECK MY FILES compares the game folder with.
         const std::string installed = setup::default_install(user.string());
         check(fs::is_regular_file(fs::path(installed) / "rebuild-files.sha256"), "the install recorded its files");
@@ -237,6 +239,7 @@ void loose_app_moves()
 
 int main(int argc, char **argv)
 {
+    rekit::use_family(rekit::kBattleTechFamily);
     if (argc != 2)
     {
         std::fprintf(stderr, "usage: setup_download_test WORK_DIR\n");
@@ -246,6 +249,9 @@ int main(int argc, char **argv)
     std::error_code ec;
     fs::remove_all(work, ec);
     fs::create_directories(work);
+    const std::vector<rekit_test::RealPlace> real = rekit_test::watch({"Revenge Rebuild"});
+    const rekit_test::UserFolders own(work.parent_path() / (work.filename().string() + "-home"));
+    if (!own.ok()) return std::fprintf(stderr, "refused: %s\n", own.why().c_str()), 1;
     recipe(work);
     loose_app_moves();
 #if REKIT_HAVE_LIBARCHIVE
@@ -255,6 +261,7 @@ int main(int argc, char **argv)
     std::printf("skipped: the download (this build has no libarchive)\n");
 #endif
     fs::remove_all(work, ec);  // nothing of the game's kept
+    for (const std::string &c : rekit_test::changed(real)) check(false, "a real user folder changed: " + c);
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
 }

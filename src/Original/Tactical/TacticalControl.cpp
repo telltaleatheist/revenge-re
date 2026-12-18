@@ -857,7 +857,7 @@ static void RenderUpgradesOptionsLine(void)
 // menu's own window (text window 0Bh) and selection (UI region 5) as
 // 1A1F:417F RunGameOptionsMenu draws them, their size set for the page's
 // lines and put back after. A line for each switch, its word on or off, then
-// Setup menu when the host has one (re-setup-kit's menu over the game, which
+// Setup menu when the host has one (re-kit's menu over the game, which
 // it opens once the page is closed), then Done, and below one switch's help:
 // the first's, then the last picked's. A switch picked turns over and is
 // saved to the player's settings at once. The game options menu's line opens

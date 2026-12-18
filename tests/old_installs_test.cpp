@@ -1,6 +1,8 @@
 // Earlier Setups' folders (src/Setup/OldInstalls.h): the folders the Setups used, the AppId, and twins cleared through
-// re-setup-kit's clear_old_installs. No known-files table: a record-less folder is left whole. Twins only, under the
+// re-kit's clear_old_installs. No known-files table: a record-less folder is left whole. Twins only, under the
 // work folder given.
+#include "own_home.h"
+#include "rekit/family.h"
 #include "Setup/OldInstalls.h"
 
 #include <rekit/hash.h>
@@ -70,9 +72,14 @@ static void cleared(const fs::path &work)
 
 int main(int argc, char **argv)
 {
+    rekit::use_family(rekit::kBattleTechFamily);
     if (argc != 2) return std::fprintf(stderr, "usage: test_old_installs WORK\n"), 2;
+    const std::vector<rekit_test::RealPlace> real = rekit_test::watch({"Revenge Rebuild"});
+    const rekit_test::UserFolders own(std::string(argv[1]) + "-home");
+    if (!own.ok()) return std::fprintf(stderr, "refused: %s\n", own.why().c_str()), 1;
     folders();
     cleared(argv[1]);
+    for (const std::string &c : rekit_test::changed(real)) ++failures, std::fprintf(stderr, "FAILED a real user folder changed: %s\n", c.c_str());
     std::printf("%s\n", failures ? "FAILED" : "ok");
     return failures ? 1 : 0;
 }

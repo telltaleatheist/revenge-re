@@ -1,3 +1,4 @@
+#include "rekit/family.h"
 #include "Campaign/Campaign.h"
 #include "Data/StartupData.h"
 #include "IO/IO.h"
@@ -44,6 +45,8 @@ static uint64_t AudioLogClock(void)
 int main(int argc, char **argv)
 {
     int setupExit;
+
+    rekit::use_family(rekit::kBattleTechFamily);
 
     if (argc == 0x02 && strcmp(argv[0x01], "--version") == 0x00)
     {

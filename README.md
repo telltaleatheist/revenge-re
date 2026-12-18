@@ -171,12 +171,12 @@ notices, and none of the game; its smoke test starts the packaged program,
 headless, and checks the setup and a first run.
 [docs/RELEASING.md](docs/RELEASING.md) has the recipe.
 
-A package's first start without a game runs the setup (re-setup-kit's) in a
+A package's first start without a game runs the setup (re-kit's) in a
 small window: a copy found on the computer is checked and set up at once (a
 problem with it is shown first), or the player picks their copy in the setup
 window (its `REVENGE.EXE`, any file in its folder, or the archive it came in). A copy already unpacked in a folder is played where it
 is; an archive is unpacked into the game folder's `install/` (the family
-folder, re-setup-kit's DESIGN.md). `chr --status` and `chr --setup` answer the launcher (the kit's
+folder, re-kit's DESIGN.md). `chr --status` and `chr --setup` answer the launcher (the kit's
 contract, game id `chr`); `chr --help` lists the start options.
 
 While the game runs, Shift + Alt + F1 (Cmd + Shift + F1 on a Mac), or the

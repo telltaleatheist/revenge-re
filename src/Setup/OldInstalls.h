@@ -1,5 +1,5 @@
 #pragma once
-// Earlier Setups' folders no uninstaller points to any more (re-setup-kit's old_install.h and docs/plan-old-installs.md):
+// Earlier Setups' folders no uninstaller points to any more (re-kit's old_install.h and docs/plan-old-installs.md):
 // the folders this game's Setups ever defaulted to and the AppId, for rekit::clear_old_installs at a start that plays.
 // No known-files table: a folder without rebuild-files.sha256 is left whole, as the Setup's own pass leaves it
 // (tools/package/installer.iss, ClearOldInstall).

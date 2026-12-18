@@ -7,6 +7,8 @@
 //   setup_test WORK_DIR
 
 #if !defined(_WIN32)
+#include "own_home.h"
+#include "rekit/family.h"
 #include <sys/stat.h>
 #endif
 #include "Setup/FileCheck.h"
@@ -32,37 +34,6 @@ namespace
 {
 
 int failures = 0;
-
-// HOME for one call, put back after (the search looks in HOME's Games folders and Wine prefixes; on Windows it reads
-// the registry and the system drive's top, which no variable moves).
-struct Home
-{
-    std::string old;
-    bool had = false;
-    explicit Home(const fs::path &to)
-    {
-        if (const char *o = std::getenv("HOME")) had = true, old = o;
-        fs::create_directories(to);
-        set("HOME", to.string().c_str());
-    }
-    ~Home() { had ? set("HOME", old.c_str()) : unset("HOME"); }
-    static void set(const char *n, const char *v)
-    {
-#if defined(_WIN32)
-        _putenv_s(n, v);
-#else
-        setenv(n, v, 1);
-#endif
-    }
-    static void unset(const char *n)
-    {
-#if defined(_WIN32)
-        _putenv_s(n, "");
-#else
-        unsetenv(n);
-#endif
-    }
-};
 
 void check(bool ok, const std::string &what)
 {
@@ -173,8 +144,9 @@ void with_game(const fs::path &work, const fs::path &game)
     check(setup::find_install("", user.string(), "", &searched) == in.dir && !searched, "find_install: the player's own install");
     std::vector<rekit::sdl::CopyRow> rows;
     {
-        const Home home(work / "copies-home");  // the search's places in a home of the test's, never the machine's
-        rows = setup::copies(in.dir, user.string(), "");
+        const rekit_test::UserFolders home(work / "copies-home");  // the search's places in a home of the test's
+        check(home.ok(), "copies: the user folders inside the test's (" + home.why() + ")");
+        if (home.ok()) rows = setup::copies(in.dir, user.string(), "");
     }
 #if defined(_WIN32)
     // The registry and the system drive's top are the machine's: a copy there is listed too, never in use.
@@ -280,6 +252,7 @@ void carried(const fs::path &work)
 
 int main(int argc, char **argv)
 {
+    rekit::use_family(rekit::kBattleTechFamily);
     if (argc != 2)
     {
         std::fprintf(stderr, "usage: setup_test WORK_DIR\n");
@@ -289,6 +262,9 @@ int main(int argc, char **argv)
     std::error_code ec;
     fs::remove_all(work, ec);
     fs::create_directories(work);
+    const std::vector<rekit_test::RealPlace> real = rekit_test::watch({"Revenge Rebuild"});
+    const rekit_test::UserFolders own(work.parent_path() / (work.filename().string() + "-home"));
+    if (!own.ok()) return std::fprintf(stderr, "refused: %s\n", own.why().c_str()), 1;
     game_free(work);
     carried(work);
     carried_unicode(work);
@@ -301,6 +277,7 @@ int main(int argc, char **argv)
             "carry: the blank save 1.00 ships is not carried");
     }
     else std::printf("skipped: the copy's checks (no REVENGE_GAME)\n");
+    for (const std::string &c : rekit_test::changed(real)) check(false, "a real user folder changed: " + c);
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
 }

@@ -22,12 +22,12 @@ hand on each platform, as below, and a person publishes them.
   FluidR3 GM, refused unless it hashes as `data/music/soundfont_subset.sha256`
   pins;
 - `data/setup/badge.png`, the setup screens' badge (`tools/package/ICONS.md`);
-- `setup-kit-settings.json` (`config/`): re-setup-kit's settings for this game,
+- `setup-kit-settings.json` (`config/`): re-kit's settings for this game,
   its report page and the launcher's two catalog addresses among them, where
   the kit reads it (`MenuHooks::program_dir`: beside the program, a Mac app's
   `Contents/Resources`, an AppImage's AppDir top), in the files record;
 - `LICENSE`, a `README.txt` and `licenses/`: the project's, `NOTICE.md`,
-  `THIRD_PARTY_NOTICES.md`, SDL's and hidapi's, re-setup-kit's and its own
+  `THIRD_PARTY_NOTICES.md`, SDL's and hidapi's, re-kit's and its own
   third-party code's (stb, miniz, Monocypher), TinySoundFont's, FluidR3's
   `COPYING` and `README`, and libarchive's, zlib's and xz's. Packaging
   refuses a package missing any of them.
@@ -43,7 +43,7 @@ An installed copy is started with no arguments (a shortcut, a double-click).
 It plays from `REVENGE_ASSET_DIRECTORY` or a `REVENGE.CFG` beside the program
 when either is set, else from the `game_folder` line of `setup.txt` in the
 player's folder while that folder is still the game, else from the player's
-own copy (`install/` in that folder). With none, re-setup-kit's setup runs
+own copy (`install/` in that folder). With none, re-kit's setup runs
 first (`src/SDL/setup_host.cpp`, `src/Setup`), in a small window: a copy
 found on the computer is checked and copied into `install/` at once (one
 with files missing, damaged or unknown is shown first, `asks_first`); with
@@ -62,7 +62,7 @@ The player's folder is `REVENGE_SAVE_DIRECTORY`, or SDL's per-user folder:
 `%APPDATA%\BattleTech\Revenge Rebuild` on Windows,
 `~/Library/Application Support/BattleTech/Revenge Rebuild` on macOS and
 `~/.local/share/BattleTech/Revenge Rebuild` on Linux (the family's folder,
-re-setup-kit's `rekit::kFamilyOrg`). Nothing is written into the install
+re-kit's `rekit::kFamilyOrg`). Nothing is written into the install
 folder.
 
 ## The launcher's contract
@@ -156,7 +156,7 @@ download counts show its old name is no longer fetched.
   player's folder. Its AppId is this project's own and stays the same every
   version, so a new Setup upgrades in place.
 - **macOS**: the program goes to `Contents/MacOS`, `data/`, the read-me and
-  the notices to `Contents/Resources`. Signing is re-setup-kit's
+  the notices to `Contents/Resources`. Signing is re-kit's
   `tools/macos/sign_notarize.sh`:
   - `check` runs before anything is built, so a build that couldn't be
     notarized stops there;

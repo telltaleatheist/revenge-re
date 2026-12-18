@@ -1,4 +1,4 @@
-"""The launcher contract on the built program (re-setup-kit DESIGN.md): `--status` prints one JSON line, exits 0, opens
+"""The launcher contract on the built program (re-kit DESIGN.md): `--status` prints one JSON line, exits 0, opens
 no window and writes nothing; the setup served to the launcher (tools/package/served_setup.py); `--setup` with no copy
 and no player at the run exits 2 with {"error": ...} and opens no picker; with a copy (REVENGE_GAME) a hidden --setup
 takes the test's pick (REVENGE_SETUP_PICK) and the next --status finds it ready. The launcher's start options are
