@@ -4,7 +4,7 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
-## 1.3.0 - [DATE]
+## 1.3.0 - 2026-12-18
 
 - A start screen of about five seconds before the game's first picture names
   the keys that open the setup and the settings menu; any key, click or pad
