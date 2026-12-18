@@ -60,6 +60,26 @@ int main(int argc, char **argv)
     int16_t handle;
 
     assert(current != NULL);
+    /* BT-150, the kit's family */
+    if (argc > 1 && strcmp(argv[1], "family_folder") == 0)
+    {
+        const char *home = SDL_getenv("REVENGE_TEST_HOME");
+        const char *mine = "/BattleTech/Revenge Rebuild/", *windows = "\\BattleTech\\Revenge Rebuild\\";
+        const size_t tail = strlen(mine);
+        const char *dir;
+        size_t length;
+
+        SDL_free(current);
+        if (home == NULL || home[0] == '\0' || SDL_unsetenv_unsafe("REVENGE_SAVE_DIRECTORY") != 0)
+            return 2;
+        dir = GamePaths_WriteDirectory();
+        length = dir != NULL ? strlen(dir) : 0;
+        SDL_Log("family_folder: %s", dir != NULL ? dir : "(none)");
+        return dir != NULL && strncmp(dir, home, strlen(home)) == 0 && length > tail &&
+                       (strcmp(dir + length - tail, mine) == 0 || strcmp(dir + length - tail, windows) == 0)
+                   ? 0
+                   : 1;
+    }
     SDL_snprintf(root, sizeof(root), "%sgame-paths-test/", current);
     SDL_free(current);
     SDL_snprintf(install, sizeof(install), "%sinstall/", root);

@@ -1266,6 +1266,10 @@ if(CHR_BUILD_SDL)
             ${CHR_RUNTIME_WITH_BACKEND})
         chr_strict(test_sdl_game_paths)
         add_test(NAME platform.sdl_game_paths COMMAND test_sdl_game_paths)
+        set(chr_family_home "${CMAKE_CURRENT_BINARY_DIR}/family-folder-home")
+        add_test(NAME platform.sdl_game_paths_family_folder COMMAND test_sdl_game_paths family_folder)
+        set_tests_properties(platform.sdl_game_paths_family_folder PROPERTIES ENVIRONMENT
+            "RE_KIT_TEST=1;REVENGE_TEST_HOME=${chr_family_home};HOME=${chr_family_home};CFFIXED_USER_HOME=${chr_family_home};XDG_DATA_HOME=${chr_family_home};APPDATA=${chr_family_home};SDL_VIDEO_DRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
         # Play opens no program file: asking for one stops the game.
         add_test(NAME platform.sdl_no_program_file
             COMMAND test_sdl_game_paths program_file)
