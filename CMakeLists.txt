@@ -1071,6 +1071,9 @@ if(CHR_BUILD_SDL)
         add_executable(test_setup tests/setup_test.cpp src/Setup/BuildTag.cpp)
         target_link_libraries(test_setup PRIVATE chr_setup rekit_test_build)
         target_include_directories(test_setup SYSTEM PRIVATE extern/re-kit/tests)  # own_home.h under the kit's warnings
+        if(WIN32 AND MSVC)
+            target_sources(test_setup PRIVATE tools/package/chr.manifest)  # the program's code page: UTF-8 paths
+        endif()
         chr_strict(test_setup)
         add_test(NAME setup.recipe COMMAND test_setup ${CMAKE_CURRENT_BINARY_DIR}/setup_work)
         # Earlier Setups' folders (src/Setup/OldInstalls.h): the folders, the AppId, twins through the kit.

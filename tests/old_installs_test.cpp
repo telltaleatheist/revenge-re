@@ -40,10 +40,11 @@ static void folders()
 {
     const std::vector<std::string> f = setup::old_install_folders({ "C:/PF", "C:/PF86", "", "C:/PF" }, "C:/PF/BattleTech");
     for (const std::string &s : f) std::printf("folder: %s\n", s.c_str());
-    const std::vector<std::string> want = { (fs::path("C:/PF") / "Revenge Rebuild").string(),
-                                            (fs::path("C:/PF") / "BattleTech" / "Revenge Rebuild").string(),
-                                            (fs::path("C:/PF86") / "Revenge Rebuild").string(),
-                                            (fs::path("C:/PF86") / "BattleTech" / "Revenge Rebuild").string() };
+    const auto n = [](const fs::path &p) { return p.lexically_normal().string(); };  // the system's separators
+    const std::vector<std::string> want = { n(fs::path("C:/PF") / "Revenge Rebuild"),
+                                            n(fs::path("C:/PF") / "BattleTech" / "Revenge Rebuild"),
+                                            n(fs::path("C:/PF86") / "Revenge Rebuild"),
+                                            n(fs::path("C:/PF86") / "BattleTech" / "Revenge Rebuild") };
     EXPECT(f == want);
     const rekit::OldInstallGame g = setup::old_install_game("u", { "a", "b" });
     EXPECT(g.key == "chr" && g.folders == std::vector<std::string>({ "a", "b" }) &&
