@@ -15,6 +15,8 @@
 #include "Setup/Setup.h"
 
 #include <rekit/files.h>
+#include <rekit/manifest.h>
+#include <rekit/player_files.h>
 #include <rekit/sources.h>
 #include <rekit/status.h>
 
@@ -45,6 +47,12 @@ void write(const fs::path &p, const std::string &text)
 {
     fs::create_directories(p.parent_path());
     std::ofstream(p, std::ios::binary) << text;
+}
+
+std::string bytes_of(const fs::path &p)
+{
+    std::ifstream in(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 std::vector<std::string> tree(const fs::path &root)
@@ -159,6 +167,21 @@ void with_game(const fs::path &work, const fs::path &game)
     check(st.state == rekit::Status::kReady && st.where == in.dir && st.data == "1.00" && st.game == "chr", "status: ready");
     const setup::Installed again = setup::install(f, in.dir);
     check(again.ok && setup::check_install(in.dir).state == rekit::Status::kReady, "install: again over our own install");
+    // Again with the kit's list of what is the game's (BT-200): a file the player added stays in its place, one they
+    // changed goes to "kept files", the game's own in its place; twice, nothing more moves.
+    {
+        std::string why;
+        check(rekit::write_manifest(in.dir, {}, nullptr, &why), "the list of the game's files is written");
+        write(fs::path(in.dir) / "MINE.TXT", "the player's");
+        write(fs::path(in.dir) / "REVENGE.EXE", "changed");
+        for (int round = 0; round < 2; ++round) {
+            const setup::Installed once = setup::install(f, in.dir);
+            check(once.ok && bytes_of(fs::path(in.dir) / "MINE.TXT") == "the player's" && bytes_of(fs::path(in.dir) / rekit::kKeptFolder / "REVENGE.EXE") == "changed" &&
+                      bytes_of(fs::path(in.dir) / "REVENGE.EXE") == bytes_of(game / "REVENGE.EXE"),
+                  "install: again keeps the player's own files");
+            rekit::write_manifest(in.dir, {}, nullptr, &why);
+        }
+    }
 #if !defined(_WIN32)
     // An install folder that is there, in a folder the setup can't write (an all-users Setup's {app}, where only
     // install\ is the player's to change): filled inside it, the folder itself kept, nothing written beside it.
@@ -195,12 +218,6 @@ void with_game(const fs::path &work, const fs::path &game)
     check(setup::status("", user.string(), "", "9.9.9").state == rekit::Status::kIncomplete, "status: incomplete");
 }
 
-std::string bytes_of(const fs::path &p)
-{
-    std::ifstream in(p, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
 // The player's folder under an account name outside ASCII (Zoë, 日本): the carry checks its copy by
 // the path itself (rekit::sha256_path_hex), so it works wherever the folder is.
 void carried_unicode(const fs::path &work)
@@ -213,7 +230,7 @@ void carried_unicode(const fs::path &work)
     write(game / "SAVEGAME.DAT", std::string(25024, '\0'));
     const setup::CarriedSave c = setup::carry_save(utf8(game), utf8(user));
     check(c.kind == setup::CarriedSave::kCopied && bytes_of(user / "SAVEGAME.DAT") == bytes_of(game / "SAVEGAME.DAT"),
-        "carry: into a player's folder named with \u00e9 and \u65e5\u672c, its copy checked");
+        "carry: into a player's folder with a name outside ASCII, its copy checked");
 }
 
 // setup::carry_save on stand-in bytes: the original's save carried into the player's folder, never over one there,
@@ -248,6 +265,30 @@ void carried(const fs::path &work)
     check(setup::carry_save(user.string(), user.string()).kind == K::kNothing, "carry: the player's folder itself, nothing");
 }
 
+// The game's marker and the kit's put in place (BT-200), as install() calls it, on made-up files: a second copy put in
+// keeps a file the player added and one they changed.
+void own_files_kept(const fs::path& work) {
+    const fs::path out = work / "install";
+    std::error_code ec;
+    std::string why;
+    const auto copy_in = [&] {
+        const fs::path stage = rekit::stage_folder(out.string());
+        write(stage / setup::kInstallMarker, "made up");
+        write(stage / "DATA" / "A.DAT", "the game's");
+        write(stage / "GAME.EXE", "the game");
+        const bool in = stage == fs::path(out.string() + ".new") ? rekit::swap_in_folder(stage.string(), out.string(), setup::kInstallMarker, ec)
+                                                                 : rekit::put_in_folder(stage.string(), out.string(), setup::kInstallMarker, ec);
+        return in && rekit::write_manifest(out.string(), {}, nullptr, &why);
+    };
+    check(copy_in(), "made up: put in place");
+    write(out / "DATA" / "MINE.DAT", "the player's");
+    write(out / "GAME.EXE", "changed");
+    for (int round = 0; round < 2; ++round)
+        check(copy_in() && bytes_of(out / "DATA" / "MINE.DAT") == "the player's" && bytes_of(out / rekit::kKeptFolder / "GAME.EXE") == "changed" &&
+                  bytes_of(out / "GAME.EXE") == "the game",
+              "made up: put in place again, the player's own files kept");
+}
+
 }  // namespace
 
 int main(int argc, char **argv)
@@ -265,6 +306,8 @@ int main(int argc, char **argv)
     const std::vector<rekit_test::RealPlace> real = rekit_test::watch({"Revenge Rebuild"});
     const rekit_test::UserFolders own(work.parent_path() / (work.filename().string() + "-home"));
     if (!own.ok()) return std::fprintf(stderr, "refused: %s\n", own.why().c_str()), 1;
+    own_files_kept(work / "again");
+    if (std::getenv("SETUP_TEST_AGAIN_ONLY")) return std::printf("again only (%d failed)\n", failures), failures ? 1 : 0;  // nothing that looks for a copy
     game_free(work);
     carried(work);
     carried_unicode(work);
