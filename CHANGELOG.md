@@ -4,6 +4,23 @@ All notable preservation releases are documented here. This project uses
 semantic release numbers for its own reconstructed source and host layer; they
 do not identify an original DOS release.
 
+## 1.3.1 - 2026-12-24
+
+- Windows: the Setup writes `chr.exe` last and removes nothing before it, so one
+  stopped part way (a shutdown) leaves the old game, which updates again; `data`
+  and `licenses` are never emptied, so a player's file in them stays.
+- Windows: the uninstaller removes what the packages brought, by name, and keeps
+  files the player added to `data`.
+- Setting the game up again from an archive keeps the player's files: an added
+  one where it was, a changed game file in `kept files` (the kit's
+  `player_files.h`). A Mac app that updates itself does the same with files put
+  inside it.
+- A controller connected or found while setup is at work is opened, so it no
+  longer stays dead for the whole setup.
+- A and B in the setup and its menu are the ones printed on the controller.
+- `chr.exe` has Windows version details.
+- Kit abe83a0.
+
 ## 1.3.0 - 2026-12-18
 
 - A start screen of about five seconds before the game's first picture names
