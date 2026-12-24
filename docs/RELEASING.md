@@ -149,7 +149,7 @@ download counts show its old name is no longer fetched.
     python3 -I tools/build_package.py --label LABEL [--game GAME] [--installer] [--appimage-tools DIR]
 
 - **Windows**: the program is linked as a GUI program (`CHR_WINDOWS_GUI`),
-  so no console window opens, with its icon (`tools/package/chr.rc`) and a
+  so no console window opens, with its icon and version details (`tools/package/chr.rc.in`) and a
   UTF-8 manifest. `--installer` compiles `tools/package/installer.iss`: Setup
   installs to `Program Files\Revenge Rebuild` (or "only for me"), with
   Start-menu and desktop shortcuts and an uninstaller that leaves the

@@ -1118,8 +1118,10 @@ if(CHR_BUILD_SDL)
     add_dependencies(Revenge chr_soundfont)
     if(WIN32)
         # The icon Explorer, the taskbar and the installer's shortcuts show,
-        # and UTF-8 paths.
-        target_sources(Revenge PRIVATE tools/package/chr.rc)
+        # the version details, and UTF-8 paths.
+        configure_file(tools/package/chr.rc.in
+            "${CMAKE_CURRENT_BINARY_DIR}/chr.rc" @ONLY)
+        target_sources(Revenge PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/chr.rc")
         if(MSVC)
             target_sources(Revenge PRIVATE tools/package/chr.manifest)
         endif()
