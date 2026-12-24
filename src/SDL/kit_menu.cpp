@@ -88,6 +88,57 @@ rekit::sdl::MenuEntry upgrades_entry()
     return e;
 }
 
+}  // namespace
+
+rekit::sdl::UpdateSource SetupHost_UpdateSource(rekit::InstallKind *kind)
+{
+    rekit::sdl::UpdateSource src;
+    src.recipe.key = setup::kId;
+    src.recipe.repo = "revenge-re";
+    src.recipe.tag_prefix = "chr-v";
+    src.recipe.tag = setup::build_tag();
+    *kind = SetupHost_InstallKind(&src.recipe.file);
+    src.recipe.kind = *kind;  // the signed catalog's name for this kind wins over the built-in one
+    src.game_name = setup::kFolderName;
+    src.old_defaults = { "Revenge Rebuild" };  // every earlier Setup's {autopf}\Revenge Rebuild
+    src.stay = SetupHost_Stay();
+    if (*kind == rekit::InstallKind::kDevelopment || *kind == rekit::InstallKind::kUnknown)
+        src.recipe.repo.clear();  // nothing to update: no check
+    src.catalogs.assign(std::begin(setup::kOriginalCatalogs), std::end(setup::kOriginalCatalogs));
+    src.keys = { setup::kCatalogKey };
+    // The install and update counts (the kit's docs/counts.md; README, Privacy): the signed catalog's address when the
+    // start's check read one, else the site's; "send_counts = off" in settings.txt sends none.
+    src.counts_url = "https://reverse-engineered.com/launcher/hit";
+    src.counts_on = [] { return HostSettings_SendCounts() != 0; };
+    // At backup time, in place of `keep`: every file at the top of our write folder (the saves, the settings, and
+    // any of the game's own files it has changed, copied there the first time: game_paths.h) and the story imported
+    // from the player's copy. Not the copy of the game (install/), the backups or the logs.
+    // The write folder looked up only then: a --status makes nothing in it.
+    src.keep_now = []
+    {
+        const char *write = GamePaths_WriteDirectory();
+        const std::string folder = write ? write : "";
+        std::vector<std::string> paths;
+        std::error_code ec;
+        if (folder.empty()) return paths;
+        for (const fs::directory_entry &e : fs::directory_iterator(utf8_path(folder), ec))
+        {
+            const std::string name = e.path().filename().string();
+            if (e.is_regular_file(ec) && e.path().extension() != ".log")
+                paths.push_back(e.path().string());
+            else if (e.is_directory(ec) && name == "story")
+                paths.push_back(e.path().string());
+        }
+        return paths;
+    };
+    // The launcher's own copy too, when it asks (BT-99): its record rewritten for the new release.
+    src.updates_launchers_copy = true;
+    return src;
+}
+
+namespace
+{
+
 rekit::sdl::MenuHooks hooks(SDL_Window *window)
 {
     rekit::sdl::MenuHooks h;
@@ -124,43 +175,9 @@ rekit::sdl::MenuHooks hooks(SDL_Window *window)
     h.log_file = SetupHost_LogFile();
     h.files_in_use = env("REVENGE_ASSET_DIRECTORY");
     h.report_url = "https://github.com/telltaleatheist/revenge-re/issues";
-    h.update.recipe.key = setup::kId;
-    h.update.recipe.repo = "revenge-re";
-    h.update.recipe.tag_prefix = "chr-v";
-    h.update.recipe.tag = setup::build_tag();
-    h.install = SetupHost_InstallKind(&h.update.recipe.file);
-    h.update.recipe.kind = h.install;  // the signed catalog's name for this kind wins over the built-in one
-    h.update.game_name = setup::kFolderName;
-    h.update.old_defaults = { "Revenge Rebuild" };  // every earlier Setup's {autopf}\Revenge Rebuild
-    h.update.stay = SetupHost_Stay();
-    if (h.install == rekit::InstallKind::kDevelopment || h.install == rekit::InstallKind::kUnknown)
-        h.update.recipe.repo.clear();  // nothing to update: no check
-    h.update.catalogs.assign(std::begin(setup::kOriginalCatalogs), std::end(setup::kOriginalCatalogs));
-    h.update.keys = { setup::kCatalogKey };
-    // The install and update counts (the kit's docs/counts.md; README, Privacy): the signed catalog's address when the
-    // start's check read one, else the site's; "send_counts = off" in settings.txt sends none.
-    h.update.counts_url = "https://reverse-engineered.com/launcher/hit";
-    h.update.counts_on = [] { return HostSettings_SendCounts() != 0; };
+    h.update = SetupHost_UpdateSource(&h.install);
     // What an update backs up first: the settings and the saves, in our write folder.
     h.update.keep = { in_folder(write, HOST_SETTINGS_FILE_NAME), in_folder(write, "SAVEGAME.DAT") };
-    // At backup time, in place of `keep`: every file at the top of our write folder (the saves, the settings, and
-    // any of the game's own files it has changed, copied there the first time: game_paths.h) and the story imported
-    // from the player's copy. Not the copy of the game (install/), the backups or the logs.
-    h.update.keep_now = [folder = std::string(write ? write : "")]
-    {
-        std::vector<std::string> paths;
-        std::error_code ec;
-        if (folder.empty()) return paths;
-        for (const fs::directory_entry &e : fs::directory_iterator(utf8_path(folder), ec))
-        {
-            const std::string name = e.path().filename().string();
-            if (e.is_regular_file(ec) && e.path().extension() != ".log")
-                paths.push_back(e.path().string());
-            else if (e.is_directory(ec) && name == "story")
-                paths.push_back(e.path().string());
-        }
-        return paths;
-    };
     h.quit = []
     { Platform_RequestQuit(); };
     h.program_dir = program_folder();

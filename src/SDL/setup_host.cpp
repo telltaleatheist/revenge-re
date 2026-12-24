@@ -18,7 +18,9 @@
 #include <rekit/sdl/pickers.h>
 #include <rekit/sdl/setup_screen.h>
 #include <rekit/sdl/setup_serve.h>
+#include <rekit/sdl/uninstall_serve.h>
 #include <rekit/sdl/update.h>
+#include <rekit/sdl/update_serve.h>
 #include <rekit/sources.h>
 #include <rekit/status.h>
 
@@ -126,11 +128,13 @@ void usage(std::FILE *to, const std::string &name)
         "Usage: %s [--windowed] [--window WxH] [--nosound] [--hidden] [--write-dir DIRECTORY] [--ready-file FILE]\n"
         "       %s --status | --setup | --setup --then-play | --version | --help\n"
         "       %s --setup --describe | --search | --copies | --look PICK | --install PICK [--folder DIRECTORY]\n"
+        "       %s --update --to TAG | --uninstall [--remove-saves]\n"
         "Plays The Crescent Hawks' Revenge from your own copy of the DOS game. With no copy set up it opens the\n"
         "setup: pick your copy, its folder or the archive it came in, and it is copied beside the saves. --status\n"
         "prints what is found as JSON; --setup only sets the game up, with more words as the launcher asks it;\n"
-        "--setup --then-play (the menu's CHANGE) sets it up, then plays the copy chosen.\n",
-        name.c_str(), name.c_str(), name.c_str());
+        "--setup --then-play (the menu's CHANGE) sets it up, then plays the copy chosen. --update and --uninstall\n"
+        "update or remove this copy as the launcher asks, with no window; the saves stay without --remove-saves.\n",
+        name.c_str(), name.c_str(), name.c_str(), name.c_str());
 }
 
 // The launcher's start options (rekit::kPlayOptions).
@@ -332,8 +336,9 @@ rekit::sdl::Game kit_game(const std::string &user, const std::string &in_use, bo
         o.summary = r.ok  ? std::string(setup::kTitle) + " is set up: " + std::to_string(r.files) + " files copied into " + r.dir + "."
             : r.cancelled ? "Stopped. Nothing was changed."
                           : "Nothing was copied: " + r.error;
+        // Shown before the setup ends (BT-244); the kit adds them to the served summary.
         if (r.ok)
-            if (const std::string files = setup::files_note(setup::check_folder(r.dir)); !files.empty()) o.summary += " " + files;
+            if (const std::string files = setup::files_note(setup::check_folder(r.dir)); !files.empty()) o.warnings.push_back(files);
         return o;
     };
   // --copies: every copy on this computer. (--add and --first-run have no hook: a DOS copy has no disc to add from,
@@ -561,6 +566,10 @@ int print_status()
     if (st.state == rekit::Status::kReady && st.note.empty()) st.note = setup::files_status_note(setup::check_folder(st.where));
     st.setup = rekit::sdl::served_setup(kit_game(user, "", true));  // kServedShared when it answers --shared
     st.play = rekit::kPlayOptions;
+    rekit::InstallKind kind;
+    const rekit::sdl::UpdateSource src = SetupHost_UpdateSource(&kind);
+    st.update = rekit::sdl::served_update(src), st.update_failed = rekit::sdl::update_failed_words(src);
+    st.uninstall = rekit::sdl::served_uninstall();
     std::printf("%s\n", rekit::status_json(st).c_str());
     std::fflush(stdout);
     return 0;
@@ -816,6 +825,18 @@ try
     if (args.size() >= 2 && args[0] == "--setup" && rekit::sdl::serves_setup({ args.begin() + 1, args.end() }))
         return serve({ args.begin() + 1, args.end() });
     if (args.size() == 1 && args[0] == "--status") return print_status();
+    // The launcher's --update and --uninstall (BT-99), answered on stdout alone, as --status.
+    if (rekit::sdl::serves_update(args) || rekit::sdl::serves_uninstall(args))
+    {
+#if !defined(_WIN32)
+        std::signal(SIGPIPE, SIG_IGN);  // as serve: a launcher that has gone never ends a swap half way
+#endif
+        rekit::InstallKind kind;
+        const rekit::sdl::UpdateSource src = SetupHost_UpdateSource(&kind);
+        const std::vector<std::string> rest(args.begin() + 1, args.end());
+        return rekit::sdl::serves_update(args) ? rekit::sdl::serve_update(src, kind, setup::user_folder(), rest)
+                                               : rekit::sdl::serve_uninstall(src, kind, setup::user_folder(), rest);
+    }
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "-h")) return usage(stdout, name), 0;
     // A Mac app run from directly in /Applications or ~/Applications: moved into its game folder in the family folder
     // and started again from there, once (the kit's DESIGN.md, Existing installs). Only a player's plain start

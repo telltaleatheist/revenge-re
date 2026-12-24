@@ -103,6 +103,11 @@ def _checks(program, env, scratch, game=None):
     a, st = status("empty")
     yield a.code == 0 and st.get("kit") == 1 and st.get("game") == "chr", "--status: one JSON line, kit 1, game chr (%s)" % a
     yield st.get("setup") == 1 and st.get("play") == 1, "--status: the setup is served and the start options taken"
+    # A program with a release's tag updates itself at the launcher's asking, its own copy too; another has nothing to
+    # update from.
+    released = b"MW3-PROGRAM-VERSION:chr-v" in Path(program).read_bytes()
+    yield st.get("update", 0) == (2 if released else 0) and st.get("uninstall") == 1, \
+        "--status: update %s, uninstall 1 (%s, %s)" % (2 if released else "none", st.get("update"), st.get("uninstall"))
     yield st.get("files", {}).get("state") == "missing", "--status: nothing set up, missing"
     yield "story import" in st.get("first_run", {}).get("pending", []), "--status: the story's import pending"
     d = ask(program, ["--setup", "--describe"], user_env("empty"))
@@ -124,6 +129,9 @@ def _checks(program, env, scratch, game=None):
         yield a.refused() and "not a setup this game answers" in a.last.get("summary", ""), \
             "%s: not a setup this game answers (%s)" % (other[0], a)
     yield not (scratch / "bad").exists(), "break: nor do wrong arguments"
+    a = ask(program, ["--update"], user_env("verbs"))  # never --uninstall here: a Setup's copy would go
+    yield a.clean() and a.code == 2 and not a.last.get("ok") and bool(a.last.get("why")), \
+        "--update without a tag: refused with why (%s)" % a
     hooked = dict(asking_env(env, scratch / "hook"), REVENGE_SETUP_PICK="x")
     del hooked["REVENGE_SAVE_DIRECTORY"]
     a = ask(program, ["--setup", "--search"], hooked)
@@ -146,7 +154,8 @@ def _checks(program, env, scratch, game=None):
 
     if not game:
         for part in ("look: the game, read in place", "install: read where it is and remembered", "install: --status ready there",
-                     "copies: the copy, in use", "look: the copy again, in place"):
+                     "copies: the copy, in use", "look: the copy again, in place",
+                     "install: from an archive, a changed file is a warning"):
             yield SKIP, part
         return
     copy = scratch / "copy"
@@ -175,4 +184,14 @@ def _checks(program, env, scratch, game=None):
     a = ask(program, ["--setup", "--look", copy], user_env("user"))
     yield a.clean() and a.code == 0 and a.last.get("ok") and a.last.get("in_place") and same(a.last.get("where"), copy) and \
         tree(copy) == before, "look: the copy again, in place (%s)" % a
+    # A copy out of an archive is copied in; a file that isn't the known one is said as a warning, which the setup shows.
+    changed = copy / "TITLE.MUS"
+    changed.write_bytes(changed.read_bytes() + b"x")
+    archive = shutil.make_archive(str(scratch / "changed"), "zip", str(copy))
+    a = ask(program, ["--setup", "--install", archive], user_env("changed"))
+    warnings = a.last.get("warnings") or []
+    yield a.clean() and a.code == 0 and a.last.get("ok") and len(warnings) == 1 and "TITLE.MUS" in warnings[0] and \
+        a.last.get("summary", "").count("TITLE.MUS") == 1, "install: from an archive, a changed file is a warning (%s, %s)" % (a, a.last)
+    shutil.rmtree(str(scratch / "changed"), ignore_errors=True)
+    os.remove(archive)
     shutil.rmtree(str(copy), ignore_errors=True)

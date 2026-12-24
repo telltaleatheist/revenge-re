@@ -70,8 +70,9 @@ folder.
 The game id and folder key are `chr`.
 
 - `chr --status` prints one JSON line (`"kit": 1`, game `chr`; files `ready`,
-  `missing` or `incomplete`; `story import` pending until done; `"setup": 1`
-  and `"play": 1`), exits 0 and writes nothing.
+  `missing` or `incomplete`; `story import` pending until done; `"setup": 1`,
+  `"play": 1`, `"uninstall": 1` and, in a release's program, `"update": 2`),
+  exits 0 and writes nothing.
 - `chr --setup` sets the game up on the setup screen and exits 0 ready,
   1 cancelled or 2 failed.
 - `chr --setup` with `--describe`, `--search`, `--copies`, `--look <pick>` or
@@ -82,6 +83,17 @@ The game id and folder key are `chr`.
   the player's folder.
 - The play options: `--windowed`, `--window WxH`, `--nosound`, `--hidden`,
   `--write-dir DIRECTORY` and `--ready-file FILE`.
+- `chr --update --to <tag>` updates this copy to that release, whoever
+  installed it: a Setup's, one unpacked by hand and the launcher's, whose
+  record it rewrites. `<tag>` must be the newest release by the signed
+  catalog. The saves and settings are backed up first.
+- `chr --uninstall [--remove-saves]` removes a copy the launcher or a Setup
+  installed and refuses any other. The saves and settings stay without
+  `--remove-saves`.
+- Both take where updates come from and what is kept from
+  `SetupHost_UpdateSource` (`src/SDL/kit_menu.cpp`), as the in-game UPDATE NOW
+  does; that one still leaves the launcher's copy to the launcher. The test is
+  `setup.launcher_verbs`.
 
 `tools/package/served_setup.py` asks a built or packaged program through
 pipes, as the launcher does. The `setup.status` test and every package's
