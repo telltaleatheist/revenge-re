@@ -189,6 +189,8 @@ download counts show its old name is no longer fetched.
   - With a player's file left in the folder its mark stays too, so the next
     Setup takes the folder again.
   - The game files in `install` are removed only when the player says so.
+    An `install` that is a link to another place stays: `[Code]` removes only an
+    empty folder, and Inno (`uninsneveruninstall`) none.
 - **macOS**: the program goes to `Contents/MacOS`, `data/`, the read-me and
   the notices to `Contents/Resources`. Signing is re-kit's
   `tools/macos/sign_notarize.sh`:
