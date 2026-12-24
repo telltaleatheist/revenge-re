@@ -87,6 +87,9 @@ The game id and folder key are `chr`.
   installed it: a Setup's, one unpacked by hand and the launcher's, whose
   record it rewrites. `<tag>` must be the newest release by the signed
   catalog. The saves and settings are backed up first.
+- An update of a plain folder that stopped (the Windows zip; re-kit's
+  DESIGN.md, A folder's update) is put back or finished by the next start,
+  first thing in `main` (`src/SDL/entry.cpp`), before any of these answers.
 - `chr --uninstall [--remove-saves]` removes a copy the launcher or a Setup
   installed and refuses any other. The saves and settings stay without
   `--remove-saves`.

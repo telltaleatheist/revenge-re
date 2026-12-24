@@ -3,7 +3,10 @@
 // status; the update installs a stand-in release from a local catalog signed by the kit's test key (file:// for
 // https://) and rewrites the launcher's record; the removal takes the copy and the record and keeps the saves.
 //
-//   launcher_verbs_test WORK_DIR
+// And the program itself, asked --status first thing after an update of its folder that stopped (the kit's
+// rekit/folder_update.h): the old version put back or the new one finished, the player's files untouched.
+//
+//   launcher_verbs_test WORK_DIR PROGRAM
 
 #include "SDL/setup_host.h"
 #include "file_url.h"
@@ -11,7 +14,10 @@
 #include "test_keys.h"
 
 #include <rekit/family.h>
+#include <rekit/folder_update.h>
 #include <rekit/hash.h>
+#include <rekit/manifest.h>
+#include <rekit/player_files.h>
 #include <rekit/program_record.h>
 #include <rekit/sdl/uninstall_serve.h>
 #include <rekit/sdl/update_serve.h>
@@ -101,11 +107,67 @@ bool backed_up(const fs::path &user, const std::string &name, const std::string 
     return found;
 }
 
+struct Stopped
+{
+};
+
+// PROGRAM's copy in a plain folder with files of the player's, its update to a new version stopped before the program was
+// swapped or after; then its --status, asked as the launcher asks it.
+void status_after_a_stop(const fs::path &program, const fs::path &dir, const fs::path &user, bool swapped)
+{
+    const std::string at = swapped ? "a stop after the swap: " : "a stop before the swap: ";
+    std::string error;
+    fs::create_directories(dir);
+    const auto lay = [&](const fs::path &to, bool runs, const std::string &data)
+    {
+        if (runs) fs::copy_file(program, to / "chr");
+        else put(to / "chr", "a program not run here");
+        put(to / "data" / "rules.txt", data);
+        check(rekit::write_manifest(to.string(), {}, nullptr, &error), at + "the record is written " + error);
+    };
+    lay(dir, !swapped, "old rules");
+    put(dir / "data" / "rules.txt", "rules of the player's");  // changed since: kept, and said
+    put(dir / "taxes.pdf", "the player's"), put(dir / "data" / "notes.txt", "the player's too");
+    const std::string fresh = rekit::stage_folder_update(dir.string(), &error);
+    fs::create_directories(fresh);
+    lay(fresh, swapped, "new rules");
+    check(rekit::prepare_folder_update(dir.string(), "chr", { "install" }, "", "", &error), at + "the update is prepared " + error);
+    if (!swapped)  // the process gone before the program's turn, which is the last
+        rekit::disk_step = [](const char *, const std::string &path)
+        {
+            if (fs::path(path).filename() == "chr") throw Stopped{};
+            return true;
+        };
+    try
+    {
+        rekit::swap_folder_update(dir.string(), &error);
+    }
+    catch (const Stopped &)
+    {
+    }
+    rekit::disk_step = nullptr;
+    check(read(dir / "data" / "rules.txt") == "new rules" && fs::file_size(dir / "chr") == fs::file_size(program),
+        at + "the new rules are in, the program is the one to run " + error);
+    std::string said;
+    std::FILE *p = popen(("REVENGE_SAVE_DIRECTORY=\"" + user.string() + "\" \"" + (dir / "chr").string() + "\" --status").c_str(), "r");
+    for (int c; p && (c = std::fgetc(p)) != EOF;) said.push_back(static_cast<char>(c));
+    const int code = p ? pclose(p) : -1;
+    rekit::Status st;
+    check(code == 0 && rekit::parse_status(said, &st, &error) && st.game == "chr",
+        at + "--status answers, one object and nothing else on stdout " + error);
+    check(read(dir / "data" / "rules.txt") == (swapped ? "new rules" : "rules of the player's") &&
+            (!swapped || read(dir / "kept files" / "data" / "rules.txt") == "rules of the player's") && !fs::exists(dir / rekit::kUpdateStage) &&
+            !fs::exists(dir / rekit::kUpdateLock),
+        at + (swapped ? "the new version is finished" : "the old version is back"));
+    check(read(dir / "taxes.pdf") == "the player's" && read(dir / "data" / "notes.txt") == "the player's too", at + "the player's files stay");
+    check(read(user / rekit::kUpdateLogName).find(swapped ? "last steps done" : "put back") != std::string::npos, at + "update.log says it");
+}
+
 }  // namespace
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) return std::fprintf(stderr, "usage: launcher_verbs_test WORK_DIR\n"), 2;
+    if (argc != 3) return std::fprintf(stderr, "usage: launcher_verbs_test WORK_DIR PROGRAM\n"), 2;
     rekit::use_family(rekit::kBattleTechFamily);
     const fs::path work = fs::absolute(argv[1]).lexically_normal();  // a catalog's addresses hold no ".."
     fs::remove_all(work);
@@ -206,6 +268,8 @@ int main(int argc, char **argv)
     code = rekit::sdl::serve_uninstall(src, rekit::InstallKind::kAppImage, user.string(), { "--remove-saves" });
     check(code == 2 && read(work / "loose" / "Revenge.AppImage") == "the player's copy" && fs::exists(user / "SAVEGAME.DAT"),
         "a copy the launcher didn't install is refused, the saves untouched");
+    for (const bool swapped : { false, true })
+        status_after_a_stop(fs::absolute(argv[2]), work / (swapped ? "swapped" : "stopped"), user, swapped);
     for (const std::string &c : rekit_test::changed(real)) check(false, "a real user folder changed: " + c);
     std::printf("%d failed\n", failures);
     if (!failures) fs::remove_all(work);

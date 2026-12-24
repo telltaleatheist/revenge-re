@@ -16,6 +16,9 @@
 #include "revenge/rules.h"
 #include "revenge/story.h"
 #include "revenge/upgrades.h"
+#include "Setup/Setup.h"
+
+#include <rekit/sdl/update.h>
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -47,6 +50,9 @@ int main(int argc, char **argv)
     int setupExit;
 
     rekit::use_family(rekit::kBattleTechFamily);
+    /* An update of this copy's folder that stopped, before anything reads
+	 * the folder or answers (re-kit DESIGN.md, A folder's update). */
+    rekit::sdl::mend_update_at_start(chr::setup::user_folder());
 
     if (argc == 0x02 && strcmp(argv[0x01], "--version") == 0x00)
     {

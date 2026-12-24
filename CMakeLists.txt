@@ -1109,7 +1109,9 @@ if(CHR_BUILD_SDL)
                 ${CHR_RUNTIME_WITH_BACKEND} chr_setup rekit_test_build)
             target_include_directories(test_launcher_verbs PRIVATE extern/re-kit/tests extern/re-kit/third_party)
             chr_strict(test_launcher_verbs)
-            add_test(NAME setup.launcher_verbs COMMAND test_launcher_verbs ${CMAKE_CURRENT_BINARY_DIR}/launcher_verbs_work)
+            add_dependencies(test_launcher_verbs Revenge)
+            add_test(NAME setup.launcher_verbs COMMAND test_launcher_verbs
+                ${CMAKE_CURRENT_BINARY_DIR}/launcher_verbs_work $<TARGET_FILE:Revenge>)
         endif()
     endif()
     add_custom_command(TARGET Revenge POST_BUILD

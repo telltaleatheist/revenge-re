@@ -188,10 +188,19 @@ def _checks(program, env, scratch, game=None):
     changed = copy / "TITLE.MUS"
     changed.write_bytes(changed.read_bytes() + b"x")
     archive = shutil.make_archive(str(scratch / "changed"), "zip", str(copy))
+    # It goes beside a zip's or a tarball's program (its folder is the game's): what it adds there is taken away again,
+    # as the next checks start with nothing set up.
+    folder = Path(d.last.get("into", "")).parent
+    had = set(os.listdir(folder)) if folder.is_dir() else None
     a = ask(program, ["--setup", "--install", archive], user_env("changed"))
     warnings = a.last.get("warnings") or []
     yield a.clean() and a.code == 0 and a.last.get("ok") and len(warnings) == 1 and "TITLE.MUS" in warnings[0] and \
         a.last.get("summary", "").count("TITLE.MUS") == 1, "install: from an archive, a changed file is a warning (%s, %s)" % (a, a.last)
     shutil.rmtree(str(scratch / "changed"), ignore_errors=True)
+    if had is not None and folder == Path(program).parent:
+        for name in {"install", "rebuild-game-folder.txt"} & (set(os.listdir(folder)) - had):
+            made = folder / name
+            shutil.rmtree(str(made)) if made.is_dir() else made.unlink()
+        yield set(os.listdir(folder)) == had, "install: nothing left beside the program"
     os.remove(archive)
     shutil.rmtree(str(copy), ignore_errors=True)
