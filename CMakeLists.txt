@@ -51,6 +51,11 @@ function(chr_strict target)
         target_link_options(${target} PRIVATE /OPT:REF)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        # GCC 12's own false alarm in std::string ("..." + a string: src/Audio/Music.cpp:62). A warning there, no error.
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12
+           AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+            target_compile_options(${target} PRIVATE -Wno-error=restrict)
+        endif()
     endif()
     # Preservation tests use the standard assert macro as their witness
     # mechanism. Keep those checks active in Release builds as well.

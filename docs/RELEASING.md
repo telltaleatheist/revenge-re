@@ -301,6 +301,34 @@ DIR is the folder holding `chr` or `chr.exe` (an unpacked zip or tarball), the
 app, or an unpacked AppImage's `squashfs-root`. With an app, `--arch x86_64`
 runs the Intel half alone, which Rosetta runs on an Apple silicon Mac.
 
+## The Linux release's system
+
+A program asks for the glibc and the C++ library it was built with, or newer: one built on Ubuntu 24.04 doesn't start
+on Ubuntu 22.04 or Debian 12. So the Linux packages of a release are built in the setup kit's Ubuntu 22.04 base, a
+system in a folder (re-kit's `tools/linux/build_base.sh` and `docs/linux-base.md`, from its commit e086c05; a
+checkout of the kit's own until `extern/re-kit` is pinned that far):
+
+    BASE="<kit>/tools/linux/build_base.sh <folder> --show DIR --show GAME"
+    <kit>/tools/linux/build_base.sh <folder> make <folder for its packages>      # once
+    $BASE run tools/deps/build_archive.sh linux                                  # here too: not one built on 24.04
+    $BASE run env PATH=/opt/cmake/bin:/usr/local/bin:/usr/bin:/bin \
+      python3 -I tools/build_package.py --label chr-vX.Y.Z --game GAME --appimage-tools DIR
+    <kit>/tools/linux/build_base.sh <folder> check <the AppImage, unpacked>      # nothing newer than the base's glibc
+
+The PATH names the base's newer CMake: the program links two libraries as one group, which 22.04's own 3.22 can't.
+
+`check` doesn't say that a package starts. **Before a release, start the AppImage itself, not its unpacked folder,**
+hidden on clean copies of Ubuntu 22.04, Debian 12 and Ubuntu 24.04, not in the base, which has every library.
+
+The copies need a screen of their own (Xvfb, `SDL_VIDEO_DRIVER=x11`). A plain start (`REVENGE_ASSET_DIRECTORY=GAME`,
+`REVENGE_SAVE_DIRECTORY` a scratch folder) must stay up until it is stopped; and the first battle won
+(`tools/trace/README.md`):
+
+    SDL_AUDIO_DRIVER=dummy RE_KIT_TEST=1 REVENGE_ASSET_DIRECTORY=GAME REVENGE_SAVE_DIRECTORY=SAVES \
+      REVENGE_HARNESS_SCRIPT=first_win.keys REVENGE_HARNESS_OUT=OUT <the AppImage>
+
+`OUT/done.txt` must be there, and `OUT/snaps.txt` name every snap of the script.
+
 ## Making a release
 
 By hand, when the project owner has cleared it, and not before. What fails a
@@ -317,7 +345,7 @@ step stops the release.
        # macOS, RE_SIGN_IDENTITY and RE_NOTARY_PROFILE set on this command alone
        tools/deps/build_archive.sh mac
        python3 -I tools/build_package.py --label chr-vX.Y.Z --game GAME
-       # Linux (or WSL)
+       # Linux (or WSL), each line in the Ubuntu 22.04 base ("The Linux release's system")
        tools/deps/build_archive.sh linux
        tools/deps/get_appimage_tools.sh DIR
        python3 -I tools/build_package.py --label chr-vX.Y.Z --game GAME --appimage-tools DIR
